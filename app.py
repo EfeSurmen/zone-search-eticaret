@@ -5,7 +5,7 @@ Web arayüzü (Streamlit).
 
 Sekmeler:
     Arama          : bölge ağırlıkları ve parametrik filtrelerle canlı ürün araması
-    Deney sonuçları: ağırlık senaryolarının karşılaştırması, anlamlılık testleri, grafikler
+    Deney sonuçları: ağırlık senaryolarının ve skor modlarının karşılaştırması, anlamlılık testleri
     Dizin          : bölgesel ters dizin, gönderim listeleri, katalog ve QREL'ler
     Yöntem         : skor formülü ve ölçütlerin kısa açıklaması
 """
@@ -39,8 +39,10 @@ OUT = ROOT / "outputs"
 
 ZONES = list(ZoneIndexer.ZONES)
 ZONE_TR = {"title": "Başlık", "brand": "Marka", "description": "Açıklama", "review": "Yorum"}
-ZONE_COLOR = {"title": "#1f3a5f", "brand": "#3d7ea6", "description": "#5fa8a0", "review": "#c8553d"}
+ZONE_COLOR = {"title": "#4f46e5", "brand": "#06b6d4", "description": "#10b981", "review": "#f59e0b"}
+PALETTE = ["#4f46e5", "#06b6d4", "#10b981", "#f59e0b", "#f43f5e", "#8b5cf6"]
 TYPE_TR = {"navigasyonel": "Marka / model", "kategori": "Kategori", "ozellik": "Özellik"}
+MODE_SHORT = {"coverage": "Kapsama oranı", "boolean": "Boolean (AND)", "tfidf": "TF-IDF (lnc.ltc)"}
 PRESETS = {
     "Varsayılan": (0.40, 0.30, 0.20, 0.10),
     "Başlık ağırlıklı": (0.60, 0.20, 0.10, 0.10),
@@ -49,48 +51,181 @@ PRESETS = {
     "Açıklama + yorum": (0.10, 0.10, 0.40, 0.40),
 }
 SORT_OPTIONS = ["Alaka (bölge skoru)", "Fiyat: artan", "Fiyat: azalan", "Müşteri puanı"]
-EXAMPLE_QUERIES = ["apple iphone 15 pro", "gürültü engelleyici kulaklık", "telefon kılıfı",
+EXAMPLE_QUERIES = ["apple iphone 15 pro", "kablosuz kulaklık", "telefon kılıfı",
                    "su geçirmez mont", "kahve makinesi", "akilli saat"]
+# Kategori rozetleri için yumuşak arka plan / yazı rengi çiftleri
+BADGE_COLORS = [("#eef2ff", "#4338ca"), ("#ecfeff", "#0e7490"), ("#ecfdf5", "#047857"),
+                ("#fffbeb", "#b45309"), ("#fff1f2", "#be123c"), ("#f5f3ff", "#6d28d9"),
+                ("#f0f9ff", "#0369a1"), ("#fdf4ff", "#a21caf"), ("#f7fee7", "#4d7c0f"),
+                ("#fef2f2", "#b91c1c")]
 
-st.set_page_config(page_title="Bölgesel Ürün Arama", page_icon="🔎", layout="wide")
+st.set_page_config(page_title="Bölgesel Ürün Arama Motoru", page_icon="🔎", layout="wide")
 
 st.markdown(
     """
     <style>
-    .block-container {padding-top: 3.2rem; max-width: 1240px;}
-    .app-head {display:flex; align-items:baseline; gap:12px; margin-bottom:2px;}
-    .app-head h1 {font-size:1.55rem; margin:0; padding:0;}
-    .app-sub {color:#5b6675; font-size:0.9rem; margin-bottom:0.6rem;}
-    .card {border:1px solid #e3e7ec; border-radius:10px; padding:14px 18px; margin-bottom:10px;
-           background:#fff; display:flex; gap:18px;}
-    .card:hover {border-color:#b9c4d0;}
-    .card .main {flex:1; min-width:0;}
-    .card .side {width:210px; text-align:right; flex-shrink:0;}
-    .card .title {font-weight:600; font-size:1.02rem; color:#1b2430; line-height:1.35;}
-    .card .meta {color:#5b6675; font-size:0.82rem; margin:3px 0 6px 0;}
-    .card .desc {font-size:0.88rem; color:#2e3a48; margin-bottom:4px;}
-    .card .review {font-size:0.82rem; color:#5b6675; font-style:italic;}
-    .card .price {font-size:1.2rem; font-weight:700; color:#1b2430;}
-    .card .score {font-size:0.8rem; color:#5b6675; margin-top:6px;}
-    .badge {display:inline-block; font-size:0.72rem; padding:1px 8px; border-radius:20px;
-            background:#eef2f6; color:#3b4a5a; margin-left:6px; vertical-align:middle;}
-    .rank {color:#8a96a3; font-size:0.85rem; margin-right:6px;}
-    mark {background:#fff1b8; padding:0 2px; border-radius:3px;}
-    .zbar {display:flex; height:6px; border-radius:3px; overflow:hidden; background:#eef2f6; margin-top:6px;}
-    .zlegend {font-size:0.72rem; color:#5b6675; margin-top:4px;}
-    .zlegend i {display:inline-block; width:8px; height:8px; border-radius:2px; margin:0 3px 0 8px;}
+    :root {
+      --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; --soft: #f8fafc;
+      --brand: #4f46e5; --brand2: #7c3aed; --accent: #06b6d4;
+    }
+    .block-container {padding-top: 2.2rem; padding-bottom: 3rem; max-width: 1280px;}
+    header[data-testid="stHeader"] {background: transparent;}
+
+    /* ---------- hero ---------- */
+    .hero {position: relative; overflow: hidden; border-radius: 22px; padding: 30px 34px 26px;
+           color: #fff; margin-bottom: 18px;
+           background: linear-gradient(120deg, #4f46e5 0%, #7c3aed 52%, #06b6d4 100%);
+           box-shadow: 0 18px 40px -18px rgba(79,70,229,.55); animation: fadeUp .5s ease both;}
+    .hero::after {content: ""; position: absolute; right: -80px; top: -80px; width: 280px; height: 280px;
+                  border-radius: 50%; background: rgba(255,255,255,.10);}
+    .hero::before {content: ""; position: absolute; right: 120px; bottom: -110px; width: 220px; height: 220px;
+                   border-radius: 50%; background: rgba(255,255,255,.07);}
+    .hero .eyebrow {font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; opacity: .85;
+                    font-weight: 600;}
+    .hero h1 {color: #fff; font-size: 2.05rem; line-height: 1.15; margin: 6px 0 6px; padding: 0;
+              font-weight: 800; letter-spacing: -.01em;}
+    .hero p {margin: 0; max-width: 760px; opacity: .92; font-size: .98rem; line-height: 1.5;}
+    .hero .stats {display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; position: relative; z-index: 1;}
+    .hero .stat {background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.25);
+                 backdrop-filter: blur(4px); border-radius: 12px; padding: 8px 14px; min-width: 110px;}
+    .hero .stat b {display: block; font-size: 1.25rem; line-height: 1.2;}
+    .hero .stat span {font-size: .74rem; opacity: .85;}
+
+    /* ---------- sekmeler ---------- */
+    .stTabs [role="tablist"] {gap: 8px; border-bottom: none !important; padding-bottom: 4px; flex-wrap: wrap;}
+    .stTabs [role="tab"] {border-radius: 999px !important; padding: 8px 18px !important; background: #f1f5f9;
+                          border: 1px solid var(--line) !important; transition: all .2s ease; height: auto;}
+    .stTabs [role="tab"]:hover {background: #e0e7ff; transform: translateY(-1px);}
+    .stTabs [role="tab"][aria-selected="true"] {background: linear-gradient(120deg, #4f46e5, #7c3aed);
+                                                 color: #fff !important; border-color: transparent !important;
+                                                 box-shadow: 0 8px 18px -8px rgba(79,70,229,.7);}
+    .stTabs [role="tab"][aria-selected="true"] p {color: #fff !important;}
+    .stTabs [role="tab"] p {font-weight: 600; font-size: .92rem;}
+    .stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] {display: none;}
+    .stTabs [role="tablist"]::after, .stTabs [role="tablist"]::before {display: none !important;}
+    .stTabs [role="tabpanel"] {animation: fadeUp .35s ease both; padding-top: 10px;}
+
+    /* ---------- girişler ve düğmeler ---------- */
+    .stTextInput input {font-size: 1.02rem;}
+    .stTextInput [data-baseweb="input"], .stSelectbox [data-baseweb="select"] > div {border-radius: 12px !important;}
+    .stButton button {border-radius: 12px; font-weight: 600; transition: all .18s ease;}
+    .stButton button:hover {transform: translateY(-1px); box-shadow: 0 6px 14px -8px rgba(15,23,42,.35);}
+    [data-testid="stMetric"] {background: #fff; border: 1px solid var(--line); border-radius: 16px;
+                              padding: 14px 18px; box-shadow: 0 4px 14px -10px rgba(15,23,42,.3);}
+    [data-testid="stMetricValue"] {font-weight: 800; color: var(--ink);}
+    [data-testid="stSidebar"] {background: linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);}
+    [data-testid="stSidebar"] h3 {font-size: .8rem; text-transform: uppercase; letter-spacing: .08em;
+                                  color: var(--muted); margin-bottom: 0;}
+    [data-testid="stExpander"] details {border-radius: 14px;}
+
+    /* ---------- bölüm başlıkları ---------- */
+    .sec {display: flex; align-items: center; gap: 10px; margin: 26px 0 10px;}
+    .sec .dot {width: 10px; height: 26px; border-radius: 6px;
+               background: linear-gradient(180deg, #4f46e5, #06b6d4);}
+    .sec h4 {margin: 0; padding: 0; font-size: 1.15rem; color: var(--ink); font-weight: 700;}
+    .sec small {color: var(--muted); font-size: .85rem; margin-left: 4px;}
+
+    /* ---------- sonuç özeti ---------- */
+    .summary {display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 14px;
+              background: #fff; border: 1px solid var(--line); border-radius: 14px; margin: 6px 0 14px;
+              color: var(--muted); font-size: .88rem;}
+    .summary b {color: var(--ink);}
+    .chip {display: inline-block; padding: 2px 10px; border-radius: 999px; background: #eef2ff;
+           color: #4338ca; font-size: .78rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;}
+    .pill-ok {background: #ecfdf5; color: #047857; border-radius: 999px; padding: 2px 10px; font-size: .8rem;}
+
+    /* ---------- ürün kartları ---------- */
+    .card {display: grid; grid-template-columns: 44px minmax(0, 1fr) 230px; gap: 18px; align-items: start;
+           background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px;
+           margin-bottom: 12px; transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+           animation: fadeUp .4s ease both;}
+    .card:hover {transform: translateY(-3px); border-color: #c7d2fe;
+                 box-shadow: 0 16px 30px -18px rgba(79,70,229,.45);}
+    .rank {width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center;
+           justify-content: center; font-weight: 800; color: #fff; font-size: 1rem;
+           background: linear-gradient(135deg, #4f46e5, #7c3aed);}
+    .rank.r1 {background: linear-gradient(135deg, #f59e0b, #f97316);}
+    .rank.rn {background: #e2e8f0; color: #475569;}
+    .card .title {font-weight: 700; font-size: 1.06rem; color: var(--ink); line-height: 1.35;
+                  overflow-wrap: anywhere;}
+    .card .meta {display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--muted);
+                 font-size: .84rem; margin: 6px 0 8px;}
+    .card .brand {font-weight: 600; color: #334155;}
+    .card .stars {color: #f59e0b; letter-spacing: 1px;}
+    .card .pid {font-family: ui-monospace, Menlo, monospace; font-size: .75rem; color: #94a3b8;}
+    .card .desc {font-size: .92rem; color: #334155; line-height: 1.5; overflow-wrap: anywhere;}
+    .card .review {font-size: .86rem; color: var(--muted); font-style: italic; margin-top: 6px;
+                   padding-left: 10px; border-left: 3px solid #e0e7ff; overflow-wrap: anywhere;}
+    .card .side {text-align: right;}
+    .card .price {font-size: 1.35rem; font-weight: 800; color: var(--ink); white-space: nowrap;}
+    .card .price small {font-size: .8rem; font-weight: 600; color: var(--muted); margin-left: 2px;}
+    .scorepill {display: inline-block; margin-top: 8px; padding: 3px 12px; border-radius: 999px;
+                background: #eef2ff; color: #4338ca; font-weight: 700; font-size: .82rem;}
+    .badge {display: inline-block; font-size: .72rem; font-weight: 600; padding: 2px 10px;
+            border-radius: 999px; white-space: nowrap;}
+    mark {background: linear-gradient(180deg, transparent 45%, #fde68a 45%); color: inherit;
+          padding: 0 1px; border-radius: 2px;}
+    .zbar {display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: #f1f5f9;
+           margin-top: 10px;}
+    .zbar div {transition: width .4s ease;}
+    .zlegend {display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 10px; margin-top: 6px;
+              font-size: .74rem; color: var(--muted);}
+    .zlegend span {white-space: nowrap;}
+    .zlegend i {display: inline-block; width: 8px; height: 8px; border-radius: 3px; margin-right: 4px;}
+    .wgrid {display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin-top: 8px;
+            font-size: .8rem; color: #334155;}
+    .wgrid i {display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px;}
+    .wgrid b {float: right; font-weight: 700;}
+    .empty {text-align: center; padding: 46px 20px; border: 2px dashed var(--line); border-radius: 18px;
+            color: var(--muted); background: #fff;}
+    .empty b {display: block; font-size: 1.1rem; color: var(--ink); margin-bottom: 4px;}
+    .foot {margin-top: 34px; padding: 16px 4px 0; border-top: 1px solid var(--line); color: var(--muted);
+           font-size: .82rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;}
+    .side-card {background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px;
+                font-size: .8rem; color: var(--muted); line-height: 1.5;}
+    .side-card b {color: var(--ink);}
+    .zcards {display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;}
+    .zcard {background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 18px;
+            box-shadow: 0 4px 14px -10px rgba(15,23,42,.3); animation: fadeUp .4s ease both;}
+    .zcard span {font-size: .85rem; color: var(--muted); font-weight: 600;}
+    .zcard b {display: block; font-size: 1.9rem; font-weight: 800; color: var(--ink); line-height: 1.2;}
+    .zcard em {font-style: normal; font-size: .78rem; color: var(--muted);}
+    @media (max-width: 900px) {.zcards {grid-template-columns: repeat(2, minmax(0, 1fr));}}
+    .formula {background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 8px 18px;}
+
+    @keyframes fadeUp {from {opacity: 0; transform: translateY(8px);} to {opacity: 1; transform: none;}}
+    @media (max-width: 900px) {
+      .card {grid-template-columns: 36px minmax(0, 1fr);}
+      .card .side {grid-column: 2; text-align: left;}
+      .zlegend {justify-content: flex-start;}
+      .hero h1 {font-size: 1.6rem;}
+    }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
 
-def altair_chart(chart, stretch: bool) -> None:
+def altair_chart(chart, stretch: bool = True) -> None:
     """Streamlit sürümleri arasında uyumlu grafik çizimi (eski: use_container_width, yeni: width)."""
     if "width" in inspect.signature(st.altair_chart).parameters:
         st.altair_chart(chart, width="stretch" if stretch else "content")
     else:
         st.altair_chart(chart, use_container_width=stretch)
+
+
+def section(title: str, note: str = "") -> None:
+    st.markdown(f'<div class="sec"><div class="dot"></div><h4>{title}</h4>'
+                f'{f"<small>{note}</small>" if note else ""}</div>', unsafe_allow_html=True)
+
+
+def styled(chart):
+    """Bütün grafiklerde ortak, sade görünüm."""
+    return (chart.configure_view(strokeWidth=0)
+            .configure_axis(labelColor="#475569", titleColor="#334155", gridColor="#eef2f7",
+                            domainColor="#cbd5e1", labelFontSize=11, titleFontSize=12)
+            .configure_legend(labelColor="#334155", titleColor="#334155", orient="top")
+            .configure_title(fontSize=14, color="#0f172a", anchor="start"))
 
 
 # ---------------------------------------------------------------------- #
@@ -128,6 +263,7 @@ indexer, engine, test_queries, eval_caches = load_engine()
 stats = indexer.get_stats()
 price_min, price_max = indexer.parametric.price_bounds
 price_cap = int(-(-price_max // 1000) * 1000)
+CATEGORY_BADGE = {c: BADGE_COLORS[i % len(BADGE_COLORS)] for i, c in enumerate(indexer.categories)}
 
 # ---------------------------------------------------------------------- #
 # Oturum durumu
@@ -135,6 +271,9 @@ price_cap = int(-(-price_max // 1000) * 1000)
 for key, val in zip(("w_title", "w_brand", "w_description", "w_review"), PRESETS["Varsayılan"]):
     st.session_state.setdefault(key, val)
 st.session_state.setdefault("query", "apple iphone 15 pro")
+st.session_state.setdefault("f_category", "Tümü")
+st.session_state.setdefault("f_price", (0, price_cap))
+st.session_state.setdefault("f_rating", 0.0)
 
 
 def apply_preset(name):
@@ -148,8 +287,11 @@ def reset_filters():
     st.session_state["f_rating"] = 0.0
 
 
-def set_query(q):
-    st.session_state["query"] = q
+def pick_example():
+    value = st.session_state.get("ex_pick")
+    if value:
+        st.session_state["query"] = value
+    st.session_state["ex_pick"] = None
 
 
 # ---------------------------------------------------------------------- #
@@ -160,7 +302,8 @@ with st.sidebar:
     preset = st.selectbox("Hazır ayar", ["—"] + list(PRESETS), index=0,
                           help="Seçilen ayar kaydırıcılara uygulanır.")
     if preset != "—":
-        st.button(f"'{preset}' ayarını uygula", on_click=apply_preset, args=(preset,), width="stretch")
+        st.button(f"“{preset}” ayarını uygula", on_click=apply_preset, args=(preset,), width="stretch",
+                  type="primary")
 
     raw = {}
     for z in ZONES:
@@ -174,12 +317,11 @@ with st.sidebar:
         weights = normalize_weights(raw)
         if abs(total - 1) > 1e-9:
             st.caption(f"Toplam {total:.2f}; skor hesabında ağırlıklar toplamı 1 olacak şekilde ölçeklenir.")
-    bar = "".join(
-        f'<div style="width:{weights[z]*100:.1f}%;background:{ZONE_COLOR[z]}"></div>' for z in ZONES
-    )
+    bar = "".join(f'<div style="width:{weights[z]*100:.1f}%;background:{ZONE_COLOR[z]}"></div>' for z in ZONES)
     st.markdown(
-        f'<div class="zbar" style="height:8px">{bar}</div><div class="zlegend">'
-        + "".join(f'<i style="background:{ZONE_COLOR[z]}"></i>{ZONE_TR[z]} {weights[z]:.2f}' for z in ZONES)
+        f'<div class="zbar">{bar}</div><div class="wgrid">'
+        + "".join(f'<span><i style="background:{ZONE_COLOR[z]}"></i>{ZONE_TR[z]}<b>{weights[z]:.2f}</b></span>'
+                  for z in ZONES)
         + "</div>",
         unsafe_allow_html=True,
     )
@@ -189,39 +331,55 @@ with st.sidebar:
     scoring = st.radio(
         "Bölge içi eşleşme derecesi (sᵢ)",
         list(SCORING_MODES),
-        format_func=lambda m: SCORING_LABELS_TR[m],
+        format_func=lambda m: MODE_SHORT[m],
         index=list(SCORING_MODES).index(DEFAULT_SCORING),
-        help="Kapsama oranı: sorgu terimlerinin bölgede geçen oranı. Boolean: terimlerin tamamı aynı "
-             "bölgede geçmeli. TF-IDF: sorgu ile bölge arasındaki kosinüs benzerliği (lnc.ltc).",
+        help="Kapsama oranı (varsayılan): sorgu terimlerinin bölgede geçen oranı. Boolean: terimlerin "
+             "tamamı aynı bölgede geçmeli. TF-IDF: sorgu ile bölge arasındaki kosinüs benzerliği (lnc.ltc).",
     )
 
     st.divider()
     st.subheader("Filtreler")
     category = st.selectbox("Kategori", ["Tümü"] + indexer.categories, key="f_category")
-    price_range = st.slider("Fiyat aralığı (TL)", 0, price_cap, (0, price_cap), step=250, key="f_price")
-    min_rating = st.slider("En düşük müşteri puanı", 0.0, 5.0, 0.0, step=0.1, key="f_rating")
+    price_range = st.slider("Fiyat aralığı (TL)", 0, price_cap, step=250, key="f_price")
+    min_rating = st.slider("En düşük müşteri puanı", 0.0, 5.0, step=0.1, key="f_rating")
     all_terms = st.toggle("Tüm sorgu terimleri geçsin (AND)", value=False)
     st.button("Filtreleri sıfırla", on_click=reset_filters, width="stretch")
 
     st.divider()
-    st.caption(
-        f"{stats['total_products']} ürün · {stats['total_vocab_size']} terim · "
-        f"dizin {stats['build_time_ms']:.1f} ms'de kuruldu"
+    st.markdown(
+        f'<div class="side-card"><b>Akıllı Bilgi Erişim Sistemleri ve Metin Analitiği</b><br>'
+        f'Proje 1.2 · Çok Alanlı E-Ticaret Ürün Arama Motoru<br><br>'
+        f'<b>Efe Baran Sürmen</b> · 21YÖBİ1041<br>'
+        f'{stats["total_products"]} ürün · {stats["total_vocab_size"]} terim · '
+        f'dizin {stats["build_time_ms"]:.1f} ms</div>',
+        unsafe_allow_html=True,
     )
-    st.caption("Akıllı Bilgi Erişim Sistemleri ve Metin Analitiği · Proje 1.2  \n"
-               "Efe Baran Sürmen · 21YÖBİ1041")
 
 # ---------------------------------------------------------------------- #
 # Başlık
 # ---------------------------------------------------------------------- #
 st.markdown(
-    '<div class="app-head"><h1>Bölgesel Ürün Arama</h1></div>'
-    '<div class="app-sub">Başlık, marka, açıklama ve yorum bölgeleri üzerinde ağırlıklı skorlama; '
-    "kategori, fiyat ve puana göre parametrik filtreleme.</div>",
+    f"""
+    <div class="hero">
+      <div class="eyebrow">Proje 1.2 · Arama Motoru Geliştirme</div>
+      <h1>Bölgesel Ürün Arama Motoru</h1>
+      <p>Ürünler başlık, marka, açıklama ve müşteri yorumu bölgelerinde ayrı ayrı dizinlenir; sonuçlar
+         ağırlıklı bölge skoruyla sıralanır ve kategori, fiyat ve puana göre filtrelenir.</p>
+      <div class="stats">
+        <div class="stat"><b>{stats['total_products']}</b><span>ürün</span></div>
+        <div class="stat"><b>{len(indexer.categories)}</b><span>kategori</span></div>
+        <div class="stat"><b>{stats['total_vocab_size']}</b><span>dizin terimi</span></div>
+        <div class="stat"><b>4</b><span>metin bölgesi</span></div>
+        <div class="stat"><b>{len(test_queries)}</b><span>etiketli test sorgusu</span></div>
+      </div>
+    </div>
+    """,
     unsafe_allow_html=True,
 )
 
-tab_search, tab_exp, tab_index, tab_method = st.tabs(["Arama", "Deney sonuçları", "Dizin", "Yöntem"])
+tab_search, tab_exp, tab_index, tab_method = st.tabs(
+    [":material/search: Arama", ":material/insights: Deney sonuçları",
+     ":material/account_tree: Dizin", ":material/menu_book: Yöntem"])
 
 
 # ---------------------------------------------------------------------- #
@@ -242,29 +400,41 @@ def highlight(text: str, query_terms: set) -> str:
 
 
 def stars(r: float) -> str:
-    return f"★ {r:.1f}"
+    full = int(round(r))
+    return f'<span class="stars">{"★" * full}{"☆" * (5 - full)}</span> {r:.1f}'
+
+
+def price_tl(p: float) -> str:
+    return f"{p:,.0f}".replace(",", ".")
 
 
 def render_card(rank: int, r, terms: set) -> str:
+    bg, fg = CATEGORY_BADGE.get(r.category, BADGE_COLORS[0])
     seg = "".join(
         f'<div title="{ZONE_TR[z]}: {v:.3f}" style="width:{v*100:.1f}%;background:{ZONE_COLOR[z]}"></div>'
         for z, v in r.zone_scores.items()
     )
-    parts = " · ".join(f"{ZONE_TR[z]} {v:.2f}" for z, v in r.zone_scores.items() if v > 0) or "—"
+    parts = "".join(f'<span><i style="background:{ZONE_COLOR[z]}"></i>{ZONE_TR[z]} {v:.2f}</span>'
+                    for z, v in r.zone_scores.items() if v > 0)
+    rank_cls = "r1" if rank == 1 else ("" if rank <= 3 else "rn")
+    delay = min(rank, 10) * 0.04
+    review = f'<div class="review">“{highlight(r.review, terms)}”</div>' if r.review else ""
     return f"""
-    <div class="card">
+    <div class="card" style="animation-delay:{delay:.2f}s">
+      <div class="rank {rank_cls}">{rank}</div>
       <div class="main">
-        <div class="title"><span class="rank">{rank}.</span>{highlight(r.title, terms)}
-             <span class="badge">{html.escape(r.category)}</span></div>
-        <div class="meta">{highlight(r.brand, terms)} · {stars(r.rating)} · {r.product_id}</div>
+        <div class="title">{highlight(r.title, terms)}</div>
+        <div class="meta"><span class="brand">{highlight(r.brand, terms)}</span>
+          <span class="badge" style="background:{bg};color:{fg}">{html.escape(r.category)}</span>
+          {stars(r.rating)} <span class="pid">{r.product_id}</span></div>
         <div class="desc">{highlight(r.description, terms)}</div>
-        <div class="review">“{highlight(r.review, terms)}”</div>
+        {review}
       </div>
       <div class="side">
-        <div class="price">{r.price:,.0f} TL</div>
-        <div class="score">Skor <b>{r.score:.3f}</b></div>
+        <div class="price">{price_tl(r.price)}<small>TL</small></div>
+        <div class="scorepill">Skor {r.score:.3f}</div>
         <div class="zbar">{seg}</div>
-        <div class="zlegend" style="margin-top:3px">{parts}</div>
+        <div class="zlegend">{parts or "<span>—</span>"}</div>
       </div>
     </div>"""
 
@@ -274,12 +444,12 @@ def render_card(rank: int, r, terms: set) -> str:
 # ---------------------------------------------------------------------- #
 with tab_search:
     c1, c2 = st.columns([4, 1.3], vertical_alignment="bottom")
-    query = c1.text_input("Ne aramıştınız?", key="query", placeholder="ör. kablosuz kulaklık, su geçirmez mont")
+    query = c1.text_input("Ne aramıştınız?", key="query",
+                          placeholder="ör. kablosuz kulaklık, su geçirmez mont, akilli saat")
     sort_by = c2.selectbox("Sıralama", SORT_OPTIONS)
 
-    ex_cols = st.columns(len(EXAMPLE_QUERIES))
-    for col, q in zip(ex_cols, EXAMPLE_QUERIES):
-        col.button(q, on_click=set_query, args=(q,), width="stretch", key=f"ex_{q}")
+    st.pills("Örnek sorgular", EXAMPLE_QUERIES, selection_mode="single", key="ex_pick",
+             on_change=pick_example, label_visibility="collapsed")
 
     t0 = time.perf_counter()
     results = engine.search(
@@ -303,152 +473,219 @@ with tab_search:
         results.sort(key=lambda r: (-r.rating, -r.score))
 
     terms = engine.parse_query(query)
-    st.caption(
-        f"**{len(results)}** ürün bulundu · {elapsed:.2f} ms · dizindeki sorgu terimleri: "
-        + (" ".join(f"`{t}`" for t in terms) if terms else "—")
+    chips = " ".join(f'<span class="chip">{html.escape(t)}</span>' for t in terms) or "—"
+
+    # Sorgu test kümesindeyse etiketlere göre anlık başarım
+    match = next((q for q in test_queries if q["query"] == query.strip().lower()), None)
+    eval_html = ""
+    if match and not (category != "Tümü" or min_rating or all_terms):
+        m = SearchEvaluator.evaluate_query(engine.ranked_ids(query, weights, scoring), match["relevant_docs"])
+        eval_html = (f'<span class="pill-ok">Test sorgusu {match["query_id"]} · NDCG@3 {m["NDCG@3"]:.2f} · '
+                     f'AP {m["MAP"]:.2f} · tahmini CTR@3 %{m["CTR@3"]:.1f}</span>')
+
+    st.markdown(
+        f'<div class="summary"><span><b>{len(results)}</b> ürün bulundu</span><span>·</span>'
+        f'<span>{elapsed:.2f} ms</span><span>·</span><span>{MODE_SHORT[scoring]}</span><span>·</span>'
+        f'<span>dizin terimleri: {chips}</span>{eval_html}</div>',
+        unsafe_allow_html=True,
     )
 
     if not results:
-        st.info("Bu sorgu ve filtrelerle eşleşen ürün bulunamadı. Filtreleri genişletmeyi deneyin.")
+        st.markdown('<div class="empty"><b>Eşleşen ürün bulunamadı</b>Bu sorgu ve filtrelerle eşleşen ürün yok. '
+                    'Filtreleri genişletmeyi ya da farklı bir sorgu denemeyi deneyin.</div>',
+                    unsafe_allow_html=True)
     else:
         page_size = 10
-        if st.session_state.get("shown_for") != (query, category, price_range, min_rating, sort_by):
-            st.session_state["shown_for"] = (query, category, price_range, min_rating, sort_by)
+        state_key = (query, category, price_range, min_rating, sort_by, scoring)
+        if st.session_state.get("shown_for") != state_key:
+            st.session_state["shown_for"] = state_key
             st.session_state["shown"] = page_size
         shown = st.session_state["shown"]
         term_set = set(terms)
         st.markdown("".join(render_card(i, r, term_set) for i, r in enumerate(results[:shown], 1)),
                     unsafe_allow_html=True)
         if len(results) > shown:
-            if st.button(f"Daha fazla göster ({len(results) - shown} ürün daha)"):
+            _, mid, _ = st.columns([1, 1.2, 1])
+            if mid.button(f"Daha fazla göster ({len(results) - shown} ürün daha)", width="stretch"):
                 st.session_state["shown"] = shown + page_size
                 st.rerun()
 
         with st.expander("Sonuçları tablo olarak gör"):
             st.dataframe(
                 pd.DataFrame([
-                    {"ID": r.product_id, "Ürün": r.title, "Marka": r.brand, "Fiyat": r.price,
+                    {"ID": r.product_id, "Ürün": r.title, "Marka": r.brand, "Fiyat (TL)": r.price,
                      "Puan": r.rating, "Skor": r.score, **{ZONE_TR[z]: r.zone_scores[z] for z in ZONES}}
                     for r in results
                 ]),
                 width="stretch", hide_index=True,
+                column_config={"Skor": st.column_config.ProgressColumn("Skor", min_value=0, max_value=1,
+                                                                        format="%.3f")},
             )
-
-    # Sorgu test kümesindeyse etiketlere göre anlık başarım
-    match = next((q for q in test_queries if q["query"] == query.strip().lower()), None)
-    if match and not (category != "Tümü" or min_rating or all_terms):
-        ranked = engine.ranked_ids(query, weights, scoring)
-        m = SearchEvaluator.evaluate_query(ranked, match["relevant_docs"])
-        st.caption(
-            f"Bu sorgu test kümesinde ({match['query_id']}). Seçili ağırlık ve skor moduyla: "
-            f"P@3 {m['P@3']:.2f} · AP {m['MAP']:.2f} · NDCG@3 {m['NDCG@3']:.2f} · "
-            f"tahmini CTR@3 %{m['CTR@3']:.1f}"
-        )
 
 
 # ---------------------------------------------------------------------- #
 # 2) DENEY SONUÇLARI
 # ---------------------------------------------------------------------- #
 with tab_exp:
-    st.markdown("#### Seçili ağırlıkların test kümesindeki başarımı")
-    st.caption(f"{len(test_queries)} sorgu ve elle verilmiş alakalılık etiketleri (QREL) üzerinde, "
-               "kenar çubuğundaki ağırlıklar ve skor moduyla anlık hesaplanır. Fark, varsayılan ağırlık "
-               "ve kapsama oranı moduna göredir.")
+    section("Seçili ayarların test kümesindeki başarımı",
+            f"{len(test_queries)} sorgu · fark: varsayılan ağırlık ve kapsama oranına göre")
     current = eval_caches[scoring].evaluate(weights)
     base = eval_caches[DEFAULT_SCORING].evaluate(DEFAULT_WEIGHTS)
     cols = st.columns(5)
     for col, m in zip(cols, ["P@3", "MAP", "MRR", "NDCG@3", "CTR@3"]):
         cur, b = current[m].mean(), base[m].mean()
-        fmt = (lambda v: f"%{v:.2f}") if m == "CTR@3" else (lambda v: f"{v:.3f}")
-        col.metric(m, fmt(cur), delta=None if abs(cur - b) < 1e-9 else f"{cur - b:+.3f} varsayılana göre")
+        val = f"%{cur:.2f}" if m == "CTR@3" else f"{cur:.3f}"
+        col.metric(m, val, delta=None if abs(cur - b) < 1e-9 else f"{cur - b:+.3f}")
 
     outputs = load_experiment_outputs()
     if outputs is None:
         st.warning("Kaydedilmiş deney sonuçları bulunamadı. Terminalde `python experiments.py` çalıştırın.")
     else:
         summary, tables = outputs
-        sc = tables["senaryo_ozet"]
+        sc = tables["senaryo_ozet"].copy()
+        sc["Senaryo"] = sc["scenario"].str.split(" \\(").str[0]
+        order = [s.split(" (")[0] for s in SCENARIOS]
 
-        st.markdown("#### Ağırlık senaryolarının karşılaştırması")
-        show = sc[["scenario", "P@3", "R-Prec", "MAP", "MRR", "NDCG@3", "NDCG@5", "CTR@3", "latency_ms_mean"]].copy()
-        show.columns = ["Senaryo (başlık/marka/açıklama/yorum)", "P@3", "R-Prec", "MAP", "MRR",
-                        "NDCG@3", "NDCG@5", "Tahmini CTR@3 (%)", "Ort. süre (ms)"]
-        st.dataframe(show.style.format(precision=4).highlight_max(
-            subset=["MAP", "NDCG@3", "NDCG@5", "Tahmini CTR@3 (%)"], color="#dcefe4"),
-            width="stretch", hide_index=True)
-
-        long = sc.melt(id_vars="scenario", value_vars=["P@3", "MAP", "NDCG@3"], var_name="Ölçüt", value_name="Değer")
-        chart = (
-            alt.Chart(long).mark_bar()
+        section("Ağırlık senaryolarının karşılaştırması", "başlık / marka / açıklama / yorum")
+        long = sc.melt(id_vars=["Senaryo", "weights"], value_vars=["P@3", "MAP", "NDCG@3", "NDCG@5"],
+                       var_name="Ölçüt", value_name="Değer")
+        bars = (
+            alt.Chart(long).mark_bar(cornerRadiusTopLeft=5, cornerRadiusTopRight=5)
             .encode(
-                x=alt.X("Ölçüt:N", title=None, axis=alt.Axis(labels=False, ticks=False)),
-                y=alt.Y("Değer:Q", scale=alt.Scale(domain=[0, 1])),
-                color=alt.Color("Ölçüt:N", scale=alt.Scale(range=["#1f3a5f", "#3d7ea6", "#5fa8a0"])),
-                column=alt.Column("scenario:N", title=None, sort=list(SCENARIOS), header=alt.Header(labelAngle=0, labelFontSize=10,
-                                  labelExpr="split(datum.value, ' (')")),
-                tooltip=["scenario", "Ölçüt", alt.Tooltip("Değer:Q", format=".4f")],
+                x=alt.X("Senaryo:N", sort=order, title=None, axis=alt.Axis(labelAngle=0, labelLimit=140)),
+                xOffset=alt.XOffset("Ölçüt:N", sort=["P@3", "MAP", "NDCG@3", "NDCG@5"]),
+                y=alt.Y("Değer:Q", scale=alt.Scale(domain=[0, 1]), title="Ortalama skor"),
+                color=alt.Color("Ölçüt:N", title=None, sort=["P@3", "MAP", "NDCG@3", "NDCG@5"],
+                                scale=alt.Scale(domain=["P@3", "MAP", "NDCG@3", "NDCG@5"], range=PALETTE[:4])),
+                tooltip=["Senaryo", "weights", "Ölçüt", alt.Tooltip("Değer:Q", format=".4f")],
             )
-            .properties(width=120, height=220)
+            .properties(height=320)
         )
-        ctr = (
-            alt.Chart(sc).mark_bar(color="#3d7ea6")
-            .encode(
-                y=alt.Y("scenario:N", sort=list(SCENARIOS), title=None, axis=alt.Axis(labelLimit=320)),
-                x=alt.X("CTR@3:Q", title="Tahmini CTR@3 (%)"),
-                tooltip=["scenario", alt.Tooltip("CTR@3:Q", format=".2f")],
+        altair_chart(styled(bars))
+
+        c1, c2 = st.columns([1.1, 1])
+        with c1:
+            ctr = (
+                alt.Chart(sc).mark_bar(cornerRadiusEnd=6, height=22)
+                .encode(
+                    y=alt.Y("Senaryo:N", sort="-x", title=None, axis=alt.Axis(labelLimit=200)),
+                    x=alt.X("CTR@3:Q", title="Tahmini CTR@3 (%)",
+                            scale=alt.Scale(domain=[0, float(sc["CTR@3"].max()) * 1.15])),
+                    color=alt.Color("CTR@3:Q", scale=alt.Scale(range=["#c7d2fe", "#4f46e5"]), legend=None),
+                    tooltip=["Senaryo", "weights", alt.Tooltip("CTR@3:Q", format=".2f")],
+                )
             )
-            .properties(height=220)
-        )
-        altair_chart(chart, stretch=False)
-        altair_chart(ctr, stretch=True)
+            text = ctr.mark_text(align="left", dx=6, color="#334155", fontWeight="bold").encode(
+                text=alt.Text("CTR@3:Q", format=".1f"), color=alt.value("#334155"))
+            altair_chart(styled((ctr + text).properties(height=260,
+                                                         title="Tahmini tıklama oranı (pozisyon modeli)")))
+        with c2:
+            pq = tables["senaryo_sorgu_bazinda"].copy()
+            pq["Senaryo"] = pq["scenario"].str.split(" \\(").str[0]
+            pq["Sorgu türü"] = pq["type"].map(TYPE_TR)
+            heat_df = pq.groupby(["Senaryo", "Sorgu türü"], as_index=False)["NDCG@3"].mean()
+            heat = alt.Chart(heat_df).encode(
+                x=alt.X("Sorgu türü:N", title=None, axis=alt.Axis(labelAngle=0)),
+                y=alt.Y("Senaryo:N", sort=order, title=None, axis=alt.Axis(labelLimit=200)),
+            )
+            rect = heat.mark_rect(cornerRadius=6).encode(
+                color=alt.Color("NDCG@3:Q", scale=alt.Scale(scheme="purpleblue", domain=[0.4, 1]), legend=None),
+                tooltip=["Senaryo", "Sorgu türü", alt.Tooltip("NDCG@3:Q", format=".3f")])
+            txt = heat.mark_text(fontWeight="bold").encode(
+                text=alt.Text("NDCG@3:Q", format=".2f"),
+                color=alt.condition("datum['NDCG@3'] > 0.8", alt.value("white"), alt.value("#0f172a")))
+            altair_chart(styled((rect + txt).properties(height=260, title="Sorgu türüne göre NDCG@3")))
 
-        st.markdown("#### Sorgu türüne göre NDCG@3")
-        pq = tables["senaryo_sorgu_bazinda"]
-        piv = pq.pivot_table(index="scenario", columns="type", values="NDCG@3").loc[list(SCENARIOS)]
-        piv = piv.rename(columns=TYPE_TR)[[TYPE_TR[t] for t in ("navigasyonel", "kategori", "ozellik")]]
-        st.dataframe(piv.style.format("{:.3f}").background_gradient(cmap="Blues", vmin=0.4, vmax=1.0),
-                     width="stretch")
+        with st.expander("Senaryo tablosu"):
+            show = sc[["Senaryo", "weights", "P@3", "R-Prec", "MAP", "MRR", "NDCG@3", "NDCG@5", "CTR@3"]].copy()
+            show.columns = ["Senaryo", "Ağırlıklar", "P@3", "R-Prec", "MAP", "MRR", "NDCG@3", "NDCG@5",
+                            "Tahmini CTR@3 (%)"]
+            st.dataframe(show.style.format(precision=4).highlight_max(
+                subset=["MAP", "NDCG@3", "NDCG@5", "Tahmini CTR@3 (%)"], color="#e0e7ff"),
+                width="stretch", hide_index=True)
 
-        st.markdown("#### İstatistiksel anlamlılık (varsayılan ağırlıklara göre)")
+        if "skor_modlari" in tables:
+            section("Bölge içi skor modları", "varsayılan ağırlıklarda (0.4 / 0.3 / 0.2 / 0.1)")
+            sm = tables["skor_modlari"]
+            smb = sm[sm.scenario == BASELINE].copy()
+            smb["Mod"] = smb["scoring"].map(MODE_SHORT)
+            sml = smb.melt(id_vars="Mod", value_vars=["P@3", "MAP", "MRR", "NDCG@3"],
+                           var_name="Ölçüt", value_name="Değer")
+            mode_order = [MODE_SHORT[m] for m in SCORING_MODES]
+            c1, c2 = st.columns([1.2, 1])
+            with c1:
+                mbars = (
+                    alt.Chart(sml).mark_bar(cornerRadiusTopLeft=5, cornerRadiusTopRight=5)
+                    .encode(
+                        x=alt.X("Ölçüt:N", title=None, axis=alt.Axis(labelAngle=0),
+                                sort=["P@3", "MAP", "MRR", "NDCG@3"]),
+                        xOffset=alt.XOffset("Mod:N", sort=mode_order),
+                        y=alt.Y("Değer:Q", scale=alt.Scale(domain=[0, 1]), title=None),
+                        color=alt.Color("Mod:N", sort=mode_order, title=None,
+                                        scale=alt.Scale(domain=mode_order,
+                                                        range=["#4f46e5", "#f43f5e", "#10b981"])),
+                        tooltip=["Mod", "Ölçüt", alt.Tooltip("Değer:Q", format=".4f")],
+                    )
+                    .properties(height=280)
+                )
+                altair_chart(styled(mbars))
+            with c2:
+                ss = tables["skor_modlari_anlamlilik"]
+                ss = ss[ss.metric == "NDCG@3"]
+                for _, row in ss.iterrows():
+                    ok = row.permutation_p < 0.05
+                    st.metric(
+                        f"{MODE_SHORT[row.scoring]} — NDCG@3",
+                        f"{row.mode_mean:.3f}",
+                        delta=f"{row['diff']:+.3f} · p = {row.permutation_p:.3f}"
+                              f" ({'anlamlı' if ok else 'anlamlı değil'})",
+                    )
+                st.caption("Fark ve permütasyon testi p-değeri, kapsama oranı moduna (0.937) göredir.")
+
+        if "duyarlilik" in tables:
+            section("Duyarlılık analizi", "tek bir bölgenin ağırlığı 0 → 1 değişirken")
+            sens = tables["duyarlilik"].copy()
+            sens["Bölge"] = sens["zone"].map(ZONE_TR)
+            line = (
+                alt.Chart(sens).mark_line(point=alt.OverlayMarkDef(size=36), strokeWidth=3)
+                .encode(
+                    x=alt.X("weight:Q", title="İlgili bölgenin ağırlığı"),
+                    y=alt.Y("NDCG@3:Q", title="NDCG@3", scale=alt.Scale(domain=[0, 1])),
+                    color=alt.Color("Bölge:N", sort=[ZONE_TR[z] for z in ZONES], title=None,
+                                    scale=alt.Scale(domain=[ZONE_TR[z] for z in ZONES],
+                                                    range=[ZONE_COLOR[z] for z in ZONES])),
+                    tooltip=["Bölge", alt.Tooltip("weight:Q", title="ağırlık"),
+                             alt.Tooltip("NDCG@3:Q", format=".3f"), alt.Tooltip("CTR@3:Q", format=".2f")],
+                )
+                .properties(height=300)
+            )
+            altair_chart(styled(line))
+
+        section("İstatistiksel anlamlılık", "senaryolar, varsayılan ağırlıklara göre (NDCG@3)")
         sig = tables["anlamlilik_testleri"]
-        sig = sig[sig.metric == "NDCG@3"][["scenario", "diff", "queries_changed", "t_p", "wilcoxon_p", "permutation_p"]]
+        sig = sig[sig.metric == "NDCG@3"][["scenario", "diff", "queries_changed", "t_p", "wilcoxon_p",
+                                           "permutation_p"]]
         sig.columns = ["Senaryo", "NDCG@3 farkı", "Değişen sorgu", "t-testi p", "Wilcoxon p", "Permütasyon p"]
-        st.dataframe(sig.style.format(precision=4, na_rep="—"), width="stretch", hide_index=True)
+        for col in ["NDCG@3 farkı", "t-testi p", "Wilcoxon p", "Permütasyon p"]:
+            sig[col] = sig[col].map(lambda v: "—" if pd.isna(v) else f"{v:.4f}")
+        st.dataframe(sig, width="stretch", hide_index=True)
         st.caption("p < 0.05 ise fark anlamlı kabul edilir. Değişen sorgu sayısı az olduğunda testlerin gücü düşüktür.")
 
         g = summary["grid_best"]
         loo = summary["loocv"]
         a, b = st.columns(2)
-        a.markdown(
-            f"**Izgara arama** ({summary['grid_size']} kombinasyon): en yüksek NDCG@3 "
-            f"`{g['title']:.1f} / {g['brand']:.1f} / {g['description']:.1f} / {g['review']:.1f}` "
-            f"ağırlıklarında **{g['NDCG@3']:.4f}**."
-        )
-        b.markdown(
-            f"**Birini dışarıda bırak çapraz doğrulama:** ızgarada seçilen ağırlıklar görülmemiş sorguda "
-            f"ortalama **{loo['cv_mean_ndcg3']:.4f}** NDCG@3 veriyor; varsayılan ağırlıklar "
-            f"**{loo['default_mean_ndcg3']:.4f}**."
-        )
+        with a.container(border=True):
+            st.markdown(
+                f"**Izgara arama** · {summary['grid_size']} kombinasyon  \n"
+                f"En yüksek NDCG@3: **{g['NDCG@3']:.4f}**, ağırlıklar "
+                f"`{g['title']:.1f} / {g['brand']:.1f} / {g['description']:.1f} / {g['review']:.1f}`")
+        with b.container(border=True):
+            st.markdown(
+                f"**Birini dışarıda bırak çapraz doğrulama**  \n"
+                f"Görülmemiş sorguda NDCG@3 **{loo['cv_mean_ndcg3']:.4f}**; varsayılan ağırlıklar "
+                f"**{loo['default_mean_ndcg3']:.4f}**.")
 
-        if "skor_modlari" in tables:
-            st.markdown("#### Bölge içi skor modları")
-            sm = tables["skor_modlari"]
-            piv = sm.pivot_table(index="scenario", columns="scoring", values="NDCG@3").loc[list(SCENARIOS),
-                                                                                         list(SCORING_MODES)]
-            piv = piv.rename(columns=SCORING_LABELS_TR)
-            st.dataframe(piv.style.format("{:.3f}").background_gradient(cmap="Blues", vmin=0.4, vmax=1.0),
-                         width="stretch")
-            ss = tables["skor_modlari_anlamlilik"]
-            ss = ss[ss.metric == "NDCG@3"][["scoring", "coverage_mean", "mode_mean", "diff",
-                                           "queries_changed", "t_p", "wilcoxon_p", "permutation_p"]].copy()
-            ss["scoring"] = ss["scoring"].map(SCORING_LABELS_TR)
-            ss.columns = ["Skor modu", "Kapsama NDCG@3", "Mod NDCG@3", "Fark", "Değişen sorgu",
-                          "t-testi p", "Wilcoxon p", "Permütasyon p"]
-            st.dataframe(ss.style.format(precision=4, na_rep="—"), width="stretch", hide_index=True)
-            st.caption("NDCG@3, varsayılan ağırlıklarda (0.4/0.3/0.2/0.1). TF-IDF modu nadir terimlere daha "
-                       "fazla ağırlık verir; Boolean mod, terimleri farklı bölgelere dağılmış ürünleri kaçırır.")
-
-        with st.expander("Rapordaki grafikler"):
+        with st.expander("Rapordaki grafikler (PNG)"):
             for png in sorted((OUT / "figures").glob("*.png")):
                 st.image(str(png), width="stretch")
 
@@ -457,26 +694,31 @@ with tab_exp:
 # 3) DİZİN
 # ---------------------------------------------------------------------- #
 with tab_index:
-    cols = st.columns(4)
-    for col, z in zip(cols, ZONES):
-        col.metric(f"{ZONE_TR[z]} sözlüğü", f"{stats[f'{z}_vocab_size']} terim",
-                   help=f"{stats[f'{z}_postings']} gönderim (terim-ürün çifti)")
+    section("Bölge sözlükleri", "terim ve gönderim (terim–ürün çifti) sayıları")
+    st.markdown(
+        '<div class="zcards">' + "".join(
+            f'<div class="zcard" style="border-top:4px solid {ZONE_COLOR[z]}"><span>{ZONE_TR[z]}</span>'
+            f'<b>{stats[f"{z}_vocab_size"]}</b><em>terim · {stats[f"{z}_postings"]} gönderim · '
+            f'ağırlık {weights[z]:.2f}</em></div>' for z in ZONES) + "</div>",
+        unsafe_allow_html=True)
 
-    st.markdown("#### Terim sorgula")
-    word = st.text_input("Bir kelime yazın; ön işlemeden sonraki kökü ve her bölgedeki gönderim listesi gösterilir.",
-                         value="kulaklık")
+    section("Terim sorgula", "ön işlemeden sonraki kök ve her bölgedeki gönderim listesi")
+    word = st.text_input("Bir kelime yazın", value="kulaklık")
     processed = indexer.preprocessor.preprocess(word)
     if processed:
         term = processed[0]
-        st.caption(f"Dizindeki terim: `{term}`")
+        st.markdown(f'Dizindeki terim: <span class="chip">{html.escape(term)}</span> · '
+                    f'idf = {indexer.idf(term):.3f}', unsafe_allow_html=True)
         rows = []
         for z in ZONES:
             ids = sorted(indexer.postings(z, term))
             rows.append({"Bölge": ZONE_TR[z], "Ağırlık": round(weights[z], 3), "df": len(ids),
                          "Gönderim listesi": ", ".join(ids) or "—"})
         st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+    else:
+        st.caption("Bu kelime ön işlemede atıldı (durak kelime ya da çok kısa).")
 
-    st.markdown("#### Sözlük")
+    section("Sözlük")
     filt = st.text_input("Terim filtresi", placeholder="ör. kulak, iphon, su")
     vocab = [t for t in indexer.vocabulary() if filt.lower() in t] if filt else indexer.vocabulary()
     st.dataframe(
@@ -488,10 +730,15 @@ with tab_index:
         width="stretch", hide_index=True, height=320,
     )
 
-    st.markdown("#### Ürün kataloğu")
-    st.dataframe(pd.DataFrame(indexer.products.values()), width="stretch", hide_index=True, height=320)
+    section("Ürün kataloğu", f"{stats['total_products']} ürün")
+    catalog = pd.DataFrame(indexer.products.values()).rename(columns={
+        "product_id": "ID", "title": "Başlık", "brand": "Marka", "category": "Kategori", "price": "Fiyat",
+        "rating": "Puan", "description": "Açıklama", "review": "Yorum"})
+    st.dataframe(catalog, width="stretch", hide_index=True, height=320,
+                 column_config={"Puan": st.column_config.NumberColumn("Puan", format="%.1f ★"),
+                                "Fiyat": st.column_config.NumberColumn("Fiyat", format="%.0f TL")})
 
-    st.markdown("#### Test sorguları ve alakalılık etiketleri")
+    section("Test sorguları ve alakalılık etiketleri", "0–3 dereceli QREL")
     st.dataframe(
         pd.DataFrame([
             {"ID": q["query_id"], "Sorgu": q["query"], "Tür": TYPE_TR.get(q["type"], q["type"]),
@@ -506,55 +753,60 @@ with tab_index:
 # 4) YÖNTEM
 # ---------------------------------------------------------------------- #
 with tab_method:
-    st.markdown("#### Skor")
-    st.markdown("Her ürün dört metin bölgesine ayrılır ve her bölge için ayrı bir ters dizin tutulur. "
-                "Sorgu *q* için ürün *d*'nin skoru:")
-    st.latex(r"\text{score}(d,q)=\sum_{i} g_i \cdot s_i(d,q), \qquad "
-             r"s_i(d,q)=\frac{\lvert q \cap \text{zone}_i(d) \rvert}{\lvert q \rvert}, \qquad \sum_i g_i = 1")
-    st.markdown(
-        "Burada *i* başlık, marka, açıklama ve yorum bölgeleridir. Tek terimli sorgularda $s_i$ yalnızca 0 ya da 1 "
-        "olur ve formül ders kitabındaki Boolean ağırlıklı bölge skoruna dönüşür."
-    )
-    st.markdown("Bölge içi eşleşme derecesi $s_i$ kenar çubuğundan seçilebilen üç şekilde hesaplanır:")
-    st.latex(r"s_i^{\text{kapsama}}=\frac{\lvert q\cap \text{zone}_i(d)\rvert}{\lvert q\rvert}"
-             r"\qquad s_i^{\text{Boolean}}=\mathbb{1}\left[q\subseteq \text{zone}_i(d)\right]"
-             r"\qquad s_i^{\text{TF-IDF}}=\sum_{t\in q} \frac{(1+\log_{10}\text{tf}_{t,i})}{\lVert d_i\rVert}"
-             r"\cdot\frac{\text{idf}_t}{\lVert q\rVert},\quad \text{idf}_t=\log_{10}\frac{N}{\text{df}_t}")
-    st.markdown(
-        "TF-IDF modu SMART **lnc.ltc** şemasıdır: bölge vektörü logaritmik tf ve kosinüs normalizasyonu, sorgu "
-        "vektörü logaritmik tf · idf ve kosinüs normalizasyonu kullanır. Üç modda da $0 \\le s_i \\le 1$ ve skor "
-        "ağırlıklara göre doğrusaldır."
-    )
-    st.markdown("#### Parametrik filtreler")
-    st.markdown(
-        "Kategori için sözlük, fiyat ve puan için sıralı dizi tutulur. Aralık sorguları ikili arama ile "
-        "$O(\\log N)$ sürede bulunur ve sorgunun aday kümesiyle kesiştirilir. Filtreler skoru değiştirmez, "
-        "yalnızca adayları daraltır."
-    )
-    st.markdown("#### Ön işleme")
-    st.markdown(
-        "Türkçe'ye uygun küçük harf → noktalama temizliği → durak kelimeler → hafif kök bulma "
-        "(yalnızca çekim ekleri; *kablosuz* ile *kablolu* ayrı kalır) → aksan normalizasyonu "
-        "(*akilli* ile *akıllı* aynı terime iner)."
-    )
-    st.markdown("#### Ölçütler")
-    st.markdown(
-        "- **P@3, R-Precision, Recall@5, MAP, MRR**: ikili alakalılık (derece > 0)\n"
-        "- **NDCG@k**: kazanç $2^{rel}-1$, indirim $\\log_2(i+1)$\n"
-        "- **Anlamlılık**: eşleştirilmiş t-testi, Wilcoxon işaretli sıra testi ve permütasyon testi\n"
-        "- **Tahmini CTR@3**: pozisyon tabanlı tıklama modeli (aşağıdaki tablolar)"
-    )
-    st.latex(r"\text{CTR@}k=\frac{100}{k}\sum_{i=1}^{k} P(\text{inceleme}\mid i)\cdot P(\text{tıklama}\mid rel_i),"
-             r"\qquad P(\text{tıklama}\mid g)=\max\left(0.02,\ \frac{2^{g}-1}{2^{3}}\right)")
-    ex = pd.DataFrame({
-        "Sıra": range(1, 11),
-        "İnceleme olasılığı": SearchEvaluator.POSITION_EXAMINATION,
-    })
-    gr = pd.DataFrame({
-        "Derece": [3, 2, 1, 0],
-        "Tıklama olasılığı": [SearchEvaluator.click_probability(g) for g in (3, 2, 1, 0)],
-    })
-    a, b = st.columns(2)
-    a.dataframe(ex, hide_index=True, width="stretch")
-    b.dataframe(gr, hide_index=True, width="stretch")
-    st.caption(f"Ön işleme yapılandırması: {indexer.preprocessor.describe()}")
+    c1, c2 = st.columns(2, gap="large")
+    with c1:
+        section("Ağırlıklı bölge skoru")
+        st.markdown("Her ürün dört metin bölgesine ayrılır ve her bölge için ayrı bir ters dizin tutulur. "
+                    "Sorgu *q* için ürün *d*'nin skoru:")
+        st.latex(r"\text{score}(d,q)=\sum_{i} g_i \cdot s_i(d,q), \qquad \sum_i g_i = 1,\quad 0\le s_i\le 1")
+        st.markdown("Bölge içi eşleşme derecesi $s_i$ kenar çubuğundan seçilebilen üç şekilde hesaplanır:")
+        st.latex(r"s_i^{\text{kapsama}}=\frac{\lvert q\cap \text{zone}_i(d)\rvert}{\lvert q\rvert}"
+                 r"\qquad s_i^{\text{Boolean}}=\mathbb{1}\left[q\subseteq \text{zone}_i(d)\right]")
+        st.latex(r"s_i^{\text{TF-IDF}}=\sum_{t\in q} \frac{1+\log_{10}\text{tf}_{t,i}}{\lVert d_i\rVert}"
+                 r"\cdot\frac{\text{idf}_t}{\lVert q\rVert},\qquad \text{idf}_t=\log_{10}\frac{N}{\text{df}_t}")
+        st.markdown(
+            "TF-IDF modu SMART **lnc.ltc** şemasıdır. Tek terimli sorgularda kapsama oranı ders kitabındaki "
+            "Boolean ağırlıklı bölge skoruna dönüşür. Üç modda da skor ağırlıklara göre doğrusaldır."
+        )
+        section("Parametrik filtreler")
+        st.markdown(
+            "Kategori için sözlük, fiyat ve puan için sıralı dizi tutulur. Aralık sorguları ikili arama ile "
+            "$O(\\log N)$ sürede bulunur ve sorgunun aday kümesiyle kesiştirilir. Filtreler skoru değiştirmez, "
+            "yalnızca adayları daraltır."
+        )
+    with c2:
+        section("Ön işleme")
+        st.markdown(
+            "Türkçe'ye uygun küçük harf → noktalama temizliği → durak kelimeler → hafif kök bulma "
+            "(yalnızca çekim ekleri; *kablosuz* ile *kablolu* ayrı kalır) → aksan normalizasyonu "
+            "(*akilli* ile *akıllı* aynı terime iner)."
+        )
+        st.caption(f"Yapılandırma: {indexer.preprocessor.describe()}")
+        section("Ölçütler")
+        st.markdown(
+            "- **P@3, R-Precision, Recall@5, MAP, MRR**: ikili alakalılık (derece > 0)\n"
+            "- **NDCG@k**: kazanç $2^{rel}-1$, indirim $\\log_2(i+1)$\n"
+            "- **Anlamlılık**: eşleştirilmiş t-testi, Wilcoxon işaretli sıra testi ve permütasyon testi\n"
+            "- **Tahmini CTR@3**: pozisyon tabanlı tıklama modeli"
+        )
+        st.latex(r"\text{CTR@}k=\frac{100}{k}\sum_{i=1}^{k} P(\text{inceleme}\mid i)\cdot P(\text{tıklama}\mid rel_i)")
+        ex = pd.DataFrame({"Sıra": [str(i) for i in range(1, 11)],
+                           "P(inceleme)": SearchEvaluator.POSITION_EXAMINATION})
+        exam = (alt.Chart(ex).mark_bar(cornerRadiusTopLeft=5, cornerRadiusTopRight=5)
+                .encode(x=alt.X("Sıra:N", sort=None, axis=alt.Axis(labelAngle=0)),
+                        y=alt.Y("P(inceleme):Q", title="P(inceleme)"),
+                        color=alt.Color("P(inceleme):Q", scale=alt.Scale(range=["#c7d2fe", "#4f46e5"]),
+                                        legend=None),
+                        tooltip=["Sıra", "P(inceleme)"])
+                .properties(height=200, title="Sıraya göre inceleme olasılığı"))
+        altair_chart(styled(exam))
+        gr = pd.DataFrame({"Alakalılık derecesi": [3, 2, 1, 0],
+                           "P(tıklama)": [SearchEvaluator.click_probability(g) for g in (3, 2, 1, 0)]})
+        st.dataframe(gr, hide_index=True, width="stretch")
+
+st.markdown(
+    '<div class="foot"><span>Akıllı Bilgi Erişim Sistemleri ve Metin Analitiği · Proje 1.2 — '
+    'Çok Alanlı (Zone / Parametric) E-Ticaret Ürün Arama Motoru</span>'
+    '<span>Efe Baran Sürmen · 21YÖBİ1041</span></div>',
+    unsafe_allow_html=True,
+)
