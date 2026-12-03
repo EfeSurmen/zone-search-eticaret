@@ -1,7 +1,7 @@
 # Çok Alanlı (Zone / Parametric) E-Ticaret Ürün Arama Motoru
 
 **Akıllı Bilgi Erişim Sistemleri ve Metin Analitiği — Proje 1.2** · Kategori: Arama Motoru Geliştirme
-Efe Baran Sürmen · 21YÖBİ1041
+Efe Baran Sürmen · 21YÖBİ1041 · Nisa Nur Demirci · 22YÖBİ1020
 
 ### ▶ Uygulamayı aç: **https://efesurmen.github.io/zone-search-eticaret/**
 

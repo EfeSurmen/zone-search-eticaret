@@ -64,10 +64,19 @@ st.set_page_config(page_title="Bölgesel Ürün Arama Motoru", page_icon="🔎",
 st.markdown(
     """
     <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap');
     :root {
       --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; --soft: #f8fafc;
       --brand: #4f46e5; --brand2: #7c3aed; --accent: #06b6d4;
+      --head: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+      --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
     }
+    .stApp, .stApp p, .stApp li, .stApp label, .stApp input, .stApp textarea, .stApp button,
+    .stApp td, .stApp th, .stApp [data-testid="stMarkdownContainer"] {font-family: var(--body);}
+    .stApp h1, .stApp h2, .stApp h3, .stApp h4, .hero h1, .sec h4, .card .title, .card .price,
+    .zcard b, .hero .stat b, [data-testid="stMetricValue"], .rank {font-family: var(--head) !important;}
+    .stApp {background: radial-gradient(1200px 500px at 85% -10%, #eef2ff 0%, rgba(238,242,255,0) 60%), #fcfcfe;}
     .block-container {padding-top: 2.2rem; padding-bottom: 3rem; max-width: 1280px;}
     header[data-testid="stHeader"] {background: transparent;}
 
@@ -116,7 +125,24 @@ st.markdown(
     [data-testid="stSidebar"] {background: linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);}
     [data-testid="stSidebar"] h3 {font-size: .8rem; text-transform: uppercase; letter-spacing: .08em;
                                   color: var(--muted); margin-bottom: 0;}
-    [data-testid="stExpander"] details {border-radius: 14px;}
+    [data-testid="stExpander"] details {border-radius: 14px; border: 1px solid var(--line); background: #fff;
+                                        box-shadow: 0 4px 14px -12px rgba(15,23,42,.35);}
+    [data-testid="stExpander"] summary:hover {color: var(--brand);}
+    [data-testid="stVerticalBlockBorderWrapper"]:has(> div > [data-testid="stVerticalBlock"]) {border-radius: 18px;}
+    div[data-testid="stVerticalBlockBorderWrapper"][style*="border"], [data-testid="stContainer"] {
+        background: #fff; box-shadow: 0 8px 24px -18px rgba(15,23,42,.35);}
+    [data-testid="stDataFrame"] {border-radius: 14px; overflow: hidden; border: 1px solid var(--line);
+                                 box-shadow: 0 4px 14px -12px rgba(15,23,42,.3);}
+    [data-testid="stTable"] table {border-radius: 14px; overflow: hidden;}
+    .stTextInput [data-baseweb="input"]:focus-within {box-shadow: 0 0 0 4px rgba(79,70,229,.15);
+                                                      border-color: var(--brand) !important;}
+    [data-testid="stMetric"] {transition: transform .2s ease, box-shadow .2s ease; position: relative; overflow: hidden;}
+    [data-testid="stMetric"]::before {content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+                                      background: linear-gradient(180deg, #4f46e5, #06b6d4);}
+    [data-testid="stMetric"]:hover {transform: translateY(-2px); box-shadow: 0 14px 26px -16px rgba(79,70,229,.45);}
+    [data-testid="stMetricLabel"] p {font-weight: 600; color: var(--muted);}
+    .stButton button[kind="primary"], .stButton button[data-testid="stBaseButton-primary"] {
+        background: linear-gradient(120deg, #4f46e5, #7c3aed); border: none;}
 
     /* ---------- bölüm başlıkları ---------- */
     .sec {display: flex; align-items: center; gap: 10px; margin: 26px 0 10px;}
@@ -131,7 +157,7 @@ st.markdown(
               color: var(--muted); font-size: .88rem;}
     .summary b {color: var(--ink);}
     .chip {display: inline-block; padding: 2px 10px; border-radius: 999px; background: #eef2ff;
-           color: #4338ca; font-size: .78rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;}
+           color: #4338ca; font-size: .78rem; font-family: var(--mono);}
     .pill-ok {background: #ecfdf5; color: #047857; border-radius: 999px; padding: 2px 10px; font-size: .8rem;}
 
     /* ---------- ürün kartları ---------- */
@@ -152,7 +178,7 @@ st.markdown(
                  font-size: .84rem; margin: 6px 0 8px;}
     .card .brand {font-weight: 600; color: #334155;}
     .card .stars {color: #f59e0b; letter-spacing: 1px;}
-    .card .pid {font-family: ui-monospace, Menlo, monospace; font-size: .75rem; color: #94a3b8;}
+    .card .pid {font-family: var(--mono); font-size: .75rem; color: #94a3b8;}
     .card .desc {font-size: .92rem; color: #334155; line-height: 1.5; overflow-wrap: anywhere;}
     .card .review {font-size: .86rem; color: var(--muted); font-style: italic; margin-top: 6px;
                    padding-left: 10px; border-left: 3px solid #e0e7ff; overflow-wrap: anywhere;}
@@ -184,6 +210,14 @@ st.markdown(
     .side-card {background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px;
                 font-size: .8rem; color: var(--muted); line-height: 1.5;}
     .side-card b {color: var(--ink);}
+    .side-card {box-shadow: inset 0 4px 0 #6366f1, 0 6px 18px -14px rgba(15,23,42,.4); padding-top: 16px;}
+    .team {display: flex; flex-direction: column; gap: 8px; margin: 10px 0;}
+    .member {display: flex; align-items: center; gap: 10px;}
+    .avatar {width: 32px; height: 32px; border-radius: 10px; display: flex; align-items: center;
+             justify-content: center; color: #fff; font-weight: 700; font-size: .78rem; flex: none;
+             font-family: var(--head);}
+    .member b {display: block; font-size: .84rem; line-height: 1.2;}
+    .member span {font-family: var(--mono); font-size: .7rem; color: var(--muted);}
     .zcards {display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;}
     .zcard {background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 18px;
             box-shadow: 0 4px 14px -10px rgba(15,23,42,.3); animation: fadeUp .4s ease both;}
@@ -225,7 +259,8 @@ def styled(chart):
             .configure_axis(labelColor="#475569", titleColor="#334155", gridColor="#eef2f7",
                             domainColor="#cbd5e1", labelFontSize=11, titleFontSize=12)
             .configure_legend(labelColor="#334155", titleColor="#334155", orient="top")
-            .configure_title(fontSize=14, color="#0f172a", anchor="start"))
+            .configure_title(fontSize=14, color="#0f172a", anchor="start", font="Plus Jakarta Sans")
+            .configure(font="Inter"))
 
 
 # ---------------------------------------------------------------------- #
@@ -349,7 +384,11 @@ with st.sidebar:
     st.markdown(
         f'<div class="side-card"><b>Akıllı Bilgi Erişim Sistemleri ve Metin Analitiği</b><br>'
         f'Proje 1.2 · Çok Alanlı E-Ticaret Ürün Arama Motoru<br><br>'
-        f'<b>Efe Baran Sürmen</b> · 21YÖBİ1041<br>'
+        f'<div class="team">'
+        f'<div class="member"><div class="avatar" style="background:linear-gradient(135deg,#4f46e5,#7c3aed)">EB</div>'
+        f'<div><b>Efe Baran Sürmen</b><span>21YÖBİ1041</span></div></div>'
+        f'<div class="member"><div class="avatar" style="background:linear-gradient(135deg,#06b6d4,#10b981)">ND</div>'
+        f'<div><b>Nisa Nur Demirci</b><span>22YÖBİ1020</span></div></div></div>'
         f'{stats["total_products"]} ürün · {stats["total_vocab_size"]} terim · '
         f'dizin {stats["build_time_ms"]:.1f} ms</div>',
         unsafe_allow_html=True,
@@ -807,6 +846,6 @@ with tab_method:
 st.markdown(
     '<div class="foot"><span>Akıllı Bilgi Erişim Sistemleri ve Metin Analitiği · Proje 1.2 — '
     'Çok Alanlı (Zone / Parametric) E-Ticaret Ürün Arama Motoru</span>'
-    '<span>Efe Baran Sürmen · 21YÖBİ1041</span></div>',
+    '<span>Efe Baran Sürmen · 21YÖBİ1041 &nbsp;|&nbsp; Nisa Nur Demirci · 22YÖBİ1020</span></div>',
     unsafe_allow_html=True,
 )
