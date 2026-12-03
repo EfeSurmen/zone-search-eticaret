@@ -1,0 +1,573 @@
+{
+  "n_products": 60,
+  "n_queries": 33,
+  "query_types": {
+    "kategori": 14,
+    "navigasyonel": 10,
+    "ozellik": 9
+  },
+  "index_stats": {
+    "total_products": 60,
+    "total_vocab_size": 785,
+    "build_time_ms": 4.673,
+    "title_vocab_size": 228,
+    "title_postings": 394,
+    "brand_vocab_size": 39,
+    "brand_postings": 62,
+    "description_vocab_size": 392,
+    "description_postings": 630,
+    "review_vocab_size": 336,
+    "review_postings": 455
+  },
+  "scenarios": [
+    {
+      "scenario": "Varsayılan (0.4/0.3/0.2/0.1)",
+      "weights": "0.4/0.3/0.2/0.1",
+      "P@3": 0.6060606060606061,
+      "R-Prec": 0.8409090909090909,
+      "Recall@5": 0.9292929292929292,
+      "MAP": 0.904016244698063,
+      "MRR": 0.9646464646464648,
+      "NDCG@3": 0.9371662837903176,
+      "NDCG@5": 0.9459587159014012,
+      "CTR@3": 26.676969696969703,
+      "latency_ms_mean": 0.05906695455485422,
+      "latency_ms_p95": 0.11643630003845828
+    },
+    {
+      "scenario": "Başlık ağırlıklı (0.6/0.2/0.1/0.1)",
+      "weights": "0.6/0.2/0.1/0.1",
+      "P@3": 0.6363636363636362,
+      "R-Prec": 0.8505050505050504,
+      "Recall@5": 0.9515151515151514,
+      "MAP": 0.9100323582141763,
+      "MRR": 0.9444444444444445,
+      "NDCG@3": 0.9265534189249026,
+      "NDCG@5": 0.9444777779046517,
+      "CTR@3": 26.11727272727273,
+      "latency_ms_mean": 0.061262166670158796,
+      "latency_ms_p95": 0.11970069995186348
+    },
+    {
+      "scenario": "Marka ağırlıklı (0.2/0.6/0.1/0.1)",
+      "weights": "0.2/0.6/0.1/0.1",
+      "P@3": 0.6060606060606061,
+      "R-Prec": 0.8409090909090909,
+      "Recall@5": 0.9393939393939394,
+      "MAP": 0.9066906073724256,
+      "MRR": 0.9646464646464648,
+      "NDCG@3": 0.9371662837903176,
+      "NDCG@5": 0.9519347763520678,
+      "CTR@3": 26.676969696969703,
+      "latency_ms_mean": 0.05948939394095236,
+      "latency_ms_p95": 0.12046350001355677
+    },
+    {
+      "scenario": "Eşit (0.25/0.25/0.25/0.25)",
+      "weights": "0.25/0.25/0.25/0.25",
+      "P@3": 0.5959595959595959,
+      "R-Prec": 0.8171717171717171,
+      "Recall@5": 0.9257575757575757,
+      "MAP": 0.8739044120862304,
+      "MRR": 0.9343434343434344,
+      "NDCG@3": 0.9022907094347618,
+      "NDCG@5": 0.9219014149149093,
+      "CTR@3": 25.502424242424247,
+      "latency_ms_mean": 0.0593857575743393,
+      "latency_ms_p95": 0.12396209999678831
+    },
+    {
+      "scenario": "Açıklama+Yorum (0.1/0.1/0.4/0.4)",
+      "weights": "0.1/0.1/0.4/0.4",
+      "P@3": 0.4848484848484848,
+      "R-Prec": 0.5691919191919191,
+      "Recall@5": 0.8368686868686869,
+      "MAP": 0.6988791595609778,
+      "MRR": 0.7429292929292929,
+      "NDCG@3": 0.6593665173374775,
+      "NDCG@5": 0.735799435103981,
+      "CTR@3": 19.052121212121218,
+      "latency_ms_mean": 0.06242754546354428,
+      "latency_ms_p95": 0.1232014000493109
+    },
+    {
+      "scenario": "Yalnız başlık (1/0/0/0)",
+      "weights": "1/0/0/0",
+      "P@3": 0.5757575757575758,
+      "R-Prec": 0.7767676767676768,
+      "Recall@5": 0.8727272727272727,
+      "MAP": 0.8323232323232322,
+      "MRR": 0.9166666666666666,
+      "NDCG@3": 0.8684815106672693,
+      "NDCG@5": 0.8877157991871607,
+      "CTR@3": 24.388888888888893,
+      "latency_ms_mean": 0.053401424243778216,
+      "latency_ms_p95": 0.11385940003947326
+    }
+  ],
+  "by_query_type_ndcg3": {
+    "Açıklama+Yorum (0.1/0.1/0.4/0.4)": {
+      "kategori": 0.6921,
+      "navigasyonel": 0.5292,
+      "ozellik": 0.7531
+    },
+    "Başlık ağırlıklı (0.6/0.2/0.1/0.1)": {
+      "kategori": 0.994,
+      "navigasyonel": 0.9551,
+      "ozellik": 0.7899
+    },
+    "Eşit (0.25/0.25/0.25/0.25)": {
+      "kategori": 0.9522,
+      "navigasyonel": 0.8832,
+      "ozellik": 0.8457
+    },
+    "Marka ağırlıklı (0.2/0.6/0.1/0.1)": {
+      "kategori": 0.994,
+      "navigasyonel": 0.9289,
+      "ozellik": 0.858
+    },
+    "Varsayılan (0.4/0.3/0.2/0.1)": {
+      "kategori": 0.994,
+      "navigasyonel": 0.9289,
+      "ozellik": 0.858
+    },
+    "Yalnız başlık (1/0/0/0)": {
+      "kategori": 0.9476,
+      "navigasyonel": 0.9749,
+      "ozellik": 0.6272
+    }
+  },
+  "significance": [
+    {
+      "scenario": "Başlık ağırlıklı (0.6/0.2/0.1/0.1)",
+      "metric": "NDCG@3",
+      "baseline_mean": 0.9371662837903176,
+      "scenario_mean": 0.9265534189249026,
+      "diff": -0.010612864865415038,
+      "queries_changed": 5,
+      "t_p": 0.5846283493403341,
+      "wilcoxon_p": 0.4982248534183389,
+      "permutation_p": 1.0,
+      "significant_0.05": false
+    },
+    {
+      "scenario": "Başlık ağırlıklı (0.6/0.2/0.1/0.1)",
+      "metric": "MAP",
+      "baseline_mean": 0.904016244698063,
+      "scenario_mean": 0.9100323582141763,
+      "diff": 0.006016113516113516,
+      "queries_changed": 8,
+      "t_p": 0.7154474786608876,
+      "wilcoxon_p": 0.16142946236708333,
+      "permutation_p": 0.7893605319734013,
+      "significant_0.05": false
+    },
+    {
+      "scenario": "Başlık ağırlıklı (0.6/0.2/0.1/0.1)",
+      "metric": "CTR@3",
+      "baseline_mean": 26.676969696969703,
+      "scenario_mean": 26.117272727272734,
+      "diff": -0.5596969696969697,
+      "queries_changed": 5,
+      "t_p": 0.44042823699989686,
+      "wilcoxon_p": 0.4982248534183389,
+      "permutation_p": 1.0,
+      "significant_0.05": false
+    },
+    {
+      "scenario": "Marka ağırlıklı (0.2/0.6/0.1/0.1)",
+      "metric": "NDCG@3",
+      "baseline_mean": 0.9371662837903176,
+      "scenario_mean": 0.9371662837903176,
+      "diff": 0.0,
+      "queries_changed": 0,
+      "t_p": NaN,
+      "wilcoxon_p": NaN,
+      "permutation_p": 1.0,
+      "significant_0.05": false
+    },
+    {
+      "scenario": "Marka ağırlıklı (0.2/0.6/0.1/0.1)",
+      "metric": "MAP",
+      "baseline_mean": 0.904016244698063,
+      "scenario_mean": 0.9066906073724256,
+      "diff": 0.0026743626743626707,
+      "queries_changed": 4,
+      "t_p": 0.3472383812431157,
+      "wilcoxon_p": 0.4652088184521418,
+      "permutation_p": 0.5041247937603119,
+      "significant_0.05": false
+    },
+    {
+      "scenario": "Marka ağırlıklı (0.2/0.6/0.1/0.1)",
+      "metric": "CTR@3",
+      "baseline_mean": 26.676969696969703,
+      "scenario_mean": 26.676969696969703,
+      "diff": 0.0,
+      "queries_changed": 0,
+      "t_p": NaN,
+      "wilcoxon_p": NaN,
+      "permutation_p": 1.0,
+      "significant_0.05": false
+    },
+    {
+      "scenario": "Eşit (0.25/0.25/0.25/0.25)",
+      "metric": "NDCG@3",
+      "baseline_mean": 0.9371662837903176,
+      "scenario_mean": 0.9022907094347618,
+      "diff": -0.03487557435555594,
+      "queries_changed": 10,
+      "t_p": 0.061305725128594696,
+      "wilcoxon_p": 0.06619257972219345,
+      "permutation_p": 0.05304734763261837,
+      "significant_0.05": false
+    },
+    {
+      "scenario": "Eşit (0.25/0.25/0.25/0.25)",
+      "metric": "MAP",
+      "baseline_mean": 0.904016244698063,
+      "scenario_mean": 0.8739044120862304,
+      "diff": -0.030111832611832607,
+      "queries_changed": 12,
+      "t_p": 0.06745340751590373,
+      "wilcoxon_p": 0.07097178544164014,
+      "permutation_p": 0.07309634518274086,
+      "significant_0.05": false
+    },
+    {
+      "scenario": "Eşit (0.25/0.25/0.25/0.25)",
+      "metric": "CTR@3",
+      "baseline_mean": 26.676969696969703,
+      "scenario_mean": 25.502424242424247,
+      "diff": -1.1745454545454552,
+      "queries_changed": 10,
+      "t_p": 0.031839515708974093,
+      "wilcoxon_p": 0.02446393248159611,
+      "permutation_p": 0.028048597570121493,
+      "significant_0.05": true
+    },
+    {
+      "scenario": "Açıklama+Yorum (0.1/0.1/0.4/0.4)",
+      "metric": "NDCG@3",
+      "baseline_mean": 0.9371662837903176,
+      "scenario_mean": 0.6593665173374775,
+      "diff": -0.27779976645284005,
+      "queries_changed": 23,
+      "t_p": 1.3831710960393707e-05,
+      "wilcoxon_p": 5.202050382842924e-05,
+      "permutation_p": 9.99950002499875e-05,
+      "significant_0.05": true
+    },
+    {
+      "scenario": "Açıklama+Yorum (0.1/0.1/0.4/0.4)",
+      "metric": "MAP",
+      "baseline_mean": 0.904016244698063,
+      "scenario_mean": 0.6988791595609778,
+      "diff": -0.20513708513708515,
+      "queries_changed": 23,
+      "t_p": 0.00016477181647308104,
+      "wilcoxon_p": 0.00019417386789835893,
+      "permutation_p": 0.00014999250037498125,
+      "significant_0.05": true
+    },
+    {
+      "scenario": "Açıklama+Yorum (0.1/0.1/0.4/0.4)",
+      "metric": "CTR@3",
+      "baseline_mean": 26.676969696969703,
+      "scenario_mean": 19.052121212121218,
+      "diff": -7.624848484848486,
+      "queries_changed": 23,
+      "t_p": 4.235805469775603e-06,
+      "wilcoxon_p": 3.992397476901338e-05,
+      "permutation_p": 9.99950002499875e-05,
+      "significant_0.05": true
+    },
+    {
+      "scenario": "Yalnız başlık (1/0/0/0)",
+      "metric": "NDCG@3",
+      "baseline_mean": 0.9371662837903176,
+      "scenario_mean": 0.8684815106672693,
+      "diff": -0.06868477312304828,
+      "queries_changed": 13,
+      "t_p": 0.1477264453046709,
+      "wilcoxon_p": 0.3103053276134252,
+      "permutation_p": 0.1632418379081046,
+      "significant_0.05": false
+    },
+    {
+      "scenario": "Yalnız başlık (1/0/0/0)",
+      "metric": "MAP",
+      "baseline_mean": 0.904016244698063,
+      "scenario_mean": 0.8323232323232322,
+      "diff": -0.07169301237483054,
+      "queries_changed": 17,
+      "t_p": 0.121541489183559,
+      "wilcoxon_p": 0.1625128965963779,
+      "permutation_p": 0.13244337783110843,
+      "significant_0.05": false
+    },
+    {
+      "scenario": "Yalnız başlık (1/0/0/0)",
+      "metric": "CTR@3",
+      "baseline_mean": 26.676969696969703,
+      "scenario_mean": 24.388888888888893,
+      "diff": -2.288080808080809,
+      "queries_changed": 16,
+      "t_p": 0.12699230299374278,
+      "wilcoxon_p": 0.23416456906495708,
+      "permutation_p": 0.14039298035098244,
+      "significant_0.05": false
+    }
+  ],
+  "grid_best": {
+    "title": 0.6,
+    "brand": 0.2,
+    "description": 0.2,
+    "review": 0.0,
+    "NDCG@3": 0.9451261001049887,
+    "MAP": 0.9140703572521754,
+    "CTR@3": 26.814141414141417,
+    "P@3": 0.6464646464646464
+  },
+  "grid_size": 286,
+  "loocv": {
+    "cv_mean_ndcg3": 0.9218612792757249,
+    "default_mean_ndcg3": 0.9371662837903176,
+    "most_chosen_weights": {
+      "0.6/0.2/0.2/0": 32,
+      "0.7/0/0.1/0.2": 1
+    }
+  },
+  "ablation": [
+    {
+      "variant": "Kök bulma yok, aksan normalizasyonu yok",
+      "vocab_size": 872,
+      "P@3": 0.5959595959595959,
+      "MAP": 0.885172941536578,
+      "NDCG@3": 0.9107251227602166,
+      "Recall@5": 0.9353535353535353,
+      "CTR@3": 25.769797979797985,
+      "MAP_ascii": 0.6876142376142377,
+      "NDCG@3_ascii": 0.7783647185551015
+    },
+    {
+      "variant": "Kök bulma yok, aksan normalizasyonu var",
+      "vocab_size": 872,
+      "P@3": 0.5959595959595959,
+      "MAP": 0.885172941536578,
+      "NDCG@3": 0.9107251227602166,
+      "Recall@5": 0.9353535353535353,
+      "CTR@3": 25.769797979797985,
+      "MAP_ascii": 0.885172941536578,
+      "NDCG@3_ascii": 0.9107251227602166
+    },
+    {
+      "variant": "Snowball (Türkçe) + aksan normalizasyonu",
+      "vocab_size": 794,
+      "P@3": 0.6161616161616161,
+      "MAP": 0.900672088853907,
+      "NDCG@3": 0.929066346038448,
+      "Recall@5": 0.9353535353535353,
+      "CTR@3": 26.382828282828285,
+      "MAP_ascii": 0.900672088853907,
+      "NDCG@3_ascii": 0.929066346038448
+    },
+    {
+      "variant": "Hafif kök bulucu, aksan normalizasyonu yok",
+      "vocab_size": 787,
+      "P@3": 0.6060606060606061,
+      "MAP": 0.904016244698063,
+      "NDCG@3": 0.9371662837903176,
+      "Recall@5": 0.9292929292929292,
+      "CTR@3": 26.676969696969703,
+      "MAP_ascii": 0.7151863876863876,
+      "NDCG@3_ascii": 0.7496941386744878
+    },
+    {
+      "variant": "Hafif kök bulucu + aksan normalizasyonu (varsayılan)",
+      "vocab_size": 785,
+      "P@3": 0.6060606060606061,
+      "MAP": 0.904016244698063,
+      "NDCG@3": 0.9371662837903176,
+      "Recall@5": 0.9292929292929292,
+      "CTR@3": 26.676969696969703,
+      "MAP_ascii": 0.904016244698063,
+      "NDCG@3_ascii": 0.9371662837903176
+    }
+  ],
+  "scaling": [
+    {
+      "n_products": 60,
+      "build_ms": 4.303330999960053,
+      "query_ms_mean": 0.06612336362925844,
+      "query_ms_p95": 0.13105160003306082
+    },
+    {
+      "n_products": 300,
+      "build_ms": 20.205209999971885,
+      "query_ms_mean": 0.261756272731294,
+      "query_ms_p95": 0.5546098000195343
+    },
+    {
+      "n_products": 600,
+      "build_ms": 41.51204999993752,
+      "query_ms_mean": 0.6199042727289314,
+      "query_ms_p95": 1.2287765999872136
+    },
+    {
+      "n_products": 1500,
+      "build_ms": 129.39866300007452,
+      "query_ms_mean": 1.5848956666690301,
+      "query_ms_p95": 3.6569932000020344
+    },
+    {
+      "n_products": 3000,
+      "build_ms": 218.76892099999168,
+      "query_ms_mean": 2.8644225454544623,
+      "query_ms_p95": 6.524476799995682
+    },
+    {
+      "n_products": 6000,
+      "build_ms": 422.9849309999736,
+      "query_ms_mean": 6.119046757562225,
+      "query_ms_p95": 14.14714160000585
+    }
+  ],
+  "scoring_modes": {
+    "at_default_weights": [
+      {
+        "scoring": "coverage",
+        "P@3": 0.6060606060606061,
+        "R-Prec": 0.8409090909090909,
+        "Recall@5": 0.9292929292929292,
+        "MAP": 0.904016244698063,
+        "MRR": 0.9646464646464648,
+        "NDCG@3": 0.9371662837903176,
+        "NDCG@5": 0.9459587159014012,
+        "CTR@3": 26.676969696969703
+      },
+      {
+        "scoring": "boolean",
+        "P@3": 0.43434343434343425,
+        "R-Prec": 0.6060606060606061,
+        "Recall@5": 0.6060606060606061,
+        "MAP": 0.6060606060606061,
+        "MRR": 0.8484848484848485,
+        "NDCG@3": 0.7787329874214204,
+        "NDCG@5": 0.7671051582988928,
+        "CTR@3": 22.1959595959596
+      },
+      {
+        "scoring": "tfidf",
+        "P@3": 0.6262626262626263,
+        "R-Prec": 0.851010101010101,
+        "Recall@5": 0.9393939393939394,
+        "MAP": 0.9161075036075036,
+        "MRR": 0.9696969696969697,
+        "NDCG@3": 0.951982519450529,
+        "NDCG@5": 0.9539324221409213,
+        "CTR@3": 27.06939393939394
+      }
+    ],
+    "significance_vs_coverage": [
+      {
+        "scoring": "boolean",
+        "metric": "NDCG@3",
+        "coverage_mean": 0.9371662837903176,
+        "mode_mean": 0.7787329874214204,
+        "diff": -0.15843329636889725,
+        "queries_changed": 14,
+        "t_p": 0.007139652704499166,
+        "wilcoxon_p": 0.0034861228525101965,
+        "permutation_p": 0.001799910004499775
+      },
+      {
+        "scoring": "boolean",
+        "metric": "MAP",
+        "coverage_mean": 0.904016244698063,
+        "mode_mean": 0.6060606060606061,
+        "diff": -0.2979556386374568,
+        "queries_changed": 21,
+        "t_p": 4.99871289068891e-06,
+        "wilcoxon_p": 5.9035780495879955e-05,
+        "permutation_p": 4.999750012499375e-05
+      },
+      {
+        "scoring": "boolean",
+        "metric": "CTR@3",
+        "coverage_mean": 26.676969696969703,
+        "mode_mean": 22.1959595959596,
+        "diff": -4.481010101010102,
+        "queries_changed": 29,
+        "t_p": 0.007982237257652541,
+        "wilcoxon_p": 1.9838466354110377e-05,
+        "permutation_p": 0.0009499525023748813
+      },
+      {
+        "scoring": "tfidf",
+        "metric": "NDCG@3",
+        "coverage_mean": 0.9371662837903176,
+        "mode_mean": 0.951982519450529,
+        "diff": 0.014816235660211303,
+        "queries_changed": 5,
+        "t_p": 0.1700804524884446,
+        "wilcoxon_p": 0.22491588401596185,
+        "permutation_p": 0.2503874806259687
+      },
+      {
+        "scoring": "tfidf",
+        "metric": "MAP",
+        "coverage_mean": 0.904016244698063,
+        "mode_mean": 0.9161075036075036,
+        "diff": 0.012091258909440733,
+        "queries_changed": 10,
+        "t_p": 0.2663138932033365,
+        "wilcoxon_p": 0.4434001482222464,
+        "permutation_p": 0.28348582570871456
+      },
+      {
+        "scoring": "tfidf",
+        "metric": "CTR@3",
+        "coverage_mean": 26.676969696969703,
+        "mode_mean": 27.06939393939394,
+        "diff": 0.3924242424242423,
+        "queries_changed": 5,
+        "t_p": 0.15692879069865429,
+        "wilcoxon_p": 0.10405923452892792,
+        "permutation_p": 0.2503874806259687
+      }
+    ],
+    "grid_best": [
+      {
+        "scoring": "coverage",
+        "title": 0.6,
+        "brand": 0.2,
+        "description": 0.2,
+        "review": 0.0,
+        "NDCG@3": 0.9451261001049887,
+        "MAP": 0.9140703572521754,
+        "CTR@3": 26.814141414141417
+      },
+      {
+        "scoring": "boolean",
+        "title": 0.4,
+        "brand": 0.3,
+        "description": 0.2,
+        "review": 0.1,
+        "NDCG@3": 0.7787329874214204,
+        "MAP": 0.6060606060606061,
+        "CTR@3": 22.1959595959596
+      },
+      {
+        "scoring": "tfidf",
+        "title": 0.4,
+        "brand": 0.1,
+        "description": 0.2,
+        "review": 0.3,
+        "NDCG@3": 0.9560215566750869,
+        "MAP": 0.9333609908609909,
+        "CTR@3": 27.18464646464647
+      }
+    ]
+  }
+}

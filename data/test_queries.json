@@ -1,0 +1,314 @@
+[
+  {
+    "query_id": "Q01",
+    "query": "apple iphone 15 pro",
+    "type": "navigasyonel",
+    "relevant_docs": {
+      "P001": 3,
+      "P031": 2,
+      "P004": 1
+    }
+  },
+  {
+    "query_id": "Q02",
+    "query": "samsung akıllı telefon",
+    "type": "kategori",
+    "relevant_docs": {
+      "P005": 3,
+      "P007": 3
+    }
+  },
+  {
+    "query_id": "Q03",
+    "query": "apple macbook bilgisayar",
+    "type": "navigasyonel",
+    "relevant_docs": {
+      "P010": 3
+    }
+  },
+  {
+    "query_id": "Q04",
+    "query": "sony kablosuz kulaklık",
+    "type": "navigasyonel",
+    "relevant_docs": {
+      "P016": 3,
+      "P020": 1,
+      "P018": 1,
+      "P037": 1,
+      "P036": 1
+    }
+  },
+  {
+    "query_id": "Q05",
+    "query": "nike koşu ayakkabısı",
+    "type": "navigasyonel",
+    "relevant_docs": {
+      "P021": 3,
+      "P023": 1,
+      "P050": 1,
+      "P052": 1,
+      "P051": 1
+    }
+  },
+  {
+    "query_id": "Q06",
+    "query": "logitech kablosuz mouse",
+    "type": "navigasyonel",
+    "relevant_docs": {
+      "P014": 3
+    }
+  },
+  {
+    "query_id": "Q07",
+    "query": "philips airfryer",
+    "type": "navigasyonel",
+    "relevant_docs": {
+      "P026": 3,
+      "P060": 1
+    }
+  },
+  {
+    "query_id": "Q08",
+    "query": "dyson kablosuz süpürge",
+    "type": "navigasyonel",
+    "relevant_docs": {
+      "P028": 3,
+      "P029": 1,
+      "P056": 1
+    }
+  },
+  {
+    "query_id": "Q09",
+    "query": "dizüstü bilgisayar",
+    "type": "kategori",
+    "relevant_docs": {
+      "P012": 3,
+      "P045": 3,
+      "P010": 2,
+      "P013": 2,
+      "P044": 2
+    }
+  },
+  {
+    "query_id": "Q10",
+    "query": "telefon kılıfı",
+    "type": "kategori",
+    "relevant_docs": {
+      "P002": 3,
+      "P006": 3,
+      "P043": 3
+    }
+  },
+  {
+    "query_id": "Q11",
+    "query": "gürültü engelleyici kulaklık",
+    "type": "ozellik",
+    "relevant_docs": {
+      "P016": 3,
+      "P037": 3,
+      "P018": 2,
+      "P036": 2,
+      "P020": 2
+    }
+  },
+  {
+    "query_id": "Q12",
+    "query": "su geçirmez bluetooth hoparlör",
+    "type": "ozellik",
+    "relevant_docs": {
+      "P019": 3,
+      "P039": 3
+    }
+  },
+  {
+    "query_id": "Q13",
+    "query": "su geçirmez mont",
+    "type": "ozellik",
+    "relevant_docs": {
+      "P025": 3,
+      "P053": 3
+    }
+  },
+  {
+    "query_id": "Q14",
+    "query": "hızlı şarj adaptörü",
+    "type": "kategori",
+    "relevant_docs": {
+      "P009": 3,
+      "P041": 3,
+      "P040": 1,
+      "P042": 1
+    }
+  },
+  {
+    "query_id": "Q15",
+    "query": "akıllı saat",
+    "type": "kategori",
+    "relevant_docs": {
+      "P034": 3,
+      "P035": 3
+    }
+  },
+  {
+    "query_id": "Q16",
+    "query": "robot süpürge",
+    "type": "kategori",
+    "relevant_docs": {
+      "P029": 3,
+      "P056": 3,
+      "P028": 1
+    }
+  },
+  {
+    "query_id": "Q17",
+    "query": "espresso makinesi",
+    "type": "kategori",
+    "relevant_docs": {
+      "P030": 3,
+      "P057": 2
+    }
+  },
+  {
+    "query_id": "Q18",
+    "query": "oyun bilgisayarı",
+    "type": "kategori",
+    "relevant_docs": {
+      "P013": 3,
+      "P044": 3,
+      "P049": 1
+    }
+  },
+  {
+    "query_id": "Q19",
+    "query": "adidas koşu ayakkabısı",
+    "type": "navigasyonel",
+    "relevant_docs": {
+      "P023": 3,
+      "P050": 3,
+      "P021": 1,
+      "P052": 1
+    }
+  },
+  {
+    "query_id": "Q20",
+    "query": "hafif dizüstü bilgisayar",
+    "type": "ozellik",
+    "relevant_docs": {
+      "P010": 3,
+      "P012": 3,
+      "P045": 3
+    }
+  },
+  {
+    "query_id": "Q21",
+    "query": "samsung kulaklık",
+    "type": "navigasyonel",
+    "relevant_docs": {
+      "P036": 3
+    }
+  },
+  {
+    "query_id": "Q22",
+    "query": "tablet",
+    "type": "kategori",
+    "relevant_docs": {
+      "P046": 3,
+      "P047": 3
+    }
+  },
+  {
+    "query_id": "Q23",
+    "query": "kablolu kulaklık",
+    "type": "ozellik",
+    "relevant_docs": {
+      "P038": 3
+    }
+  },
+  {
+    "query_id": "Q24",
+    "query": "kahve makinesi",
+    "type": "kategori",
+    "relevant_docs": {
+      "P030": 3,
+      "P057": 3
+    }
+  },
+  {
+    "query_id": "Q25",
+    "query": "iphone kılıf",
+    "type": "kategori",
+    "relevant_docs": {
+      "P002": 3,
+      "P043": 3,
+      "P003": 1
+    }
+  },
+  {
+    "query_id": "Q26",
+    "query": "laptop çantası",
+    "type": "kategori",
+    "relevant_docs": {
+      "P011": 3
+    }
+  },
+  {
+    "query_id": "Q27",
+    "query": "çay makinesi",
+    "type": "kategori",
+    "relevant_docs": {
+      "P058": 3
+    }
+  },
+  {
+    "query_id": "Q28",
+    "query": "kulaklık süngeri",
+    "type": "navigasyonel",
+    "relevant_docs": {
+      "P017": 3
+    }
+  },
+  {
+    "query_id": "Q29",
+    "query": "spor tişört",
+    "type": "kategori",
+    "relevant_docs": {
+      "P024": 3,
+      "P055": 3
+    }
+  },
+  {
+    "query_id": "Q30",
+    "query": "su geçirmez ayakkabı",
+    "type": "ozellik",
+    "relevant_docs": {
+      "P054": 3
+    }
+  },
+  {
+    "query_id": "Q31",
+    "query": "sessiz mouse",
+    "type": "ozellik",
+    "relevant_docs": {
+      "P014": 3
+    }
+  },
+  {
+    "query_id": "Q32",
+    "query": "s pen kalem",
+    "type": "ozellik",
+    "relevant_docs": {
+      "P005": 3,
+      "P047": 3
+    }
+  },
+  {
+    "query_id": "Q33",
+    "query": "120 hz amoled ekran",
+    "type": "ozellik",
+    "relevant_docs": {
+      "P007": 3,
+      "P033": 3,
+      "P005": 2
+    }
+  }
+]

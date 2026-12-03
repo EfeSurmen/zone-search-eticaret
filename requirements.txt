@@ -1,0 +1,9 @@
+# Python 3.9 ve üzeri (3.9 ve 3.13 ile test edildi)
+numpy>=1.24
+pandas>=2.0
+scipy>=1.10
+matplotlib>=3.7
+streamlit>=1.50
+altair>=5.0
+snowballstemmer>=2.2
+pytest>=7.0

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔎</text></svg>" />
+  <title>Bölgesel Ürün Arama — Proje 1.2</title>
+  <!--
+    Kurulum gerektirmeyen web sürümü.
+    Aynı app.py ve src/ paketi, stlite (Streamlit + Pyodide) ile doğrudan tarayıcıda çalışır;
+    sunucu tarafında Python gerekmez. GitHub Pages üzerinden yayınlanır.
+  -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@1.13.0/build/stlite.css" />
+  <style>
+    #loading {
+      position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 14px; font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #1b2430; background: #fff; z-index: 10;
+    }
+    #loading h1 { font-size: 1.35rem; margin: 0; }
+    #loading p { margin: 0; color: #5b6675; font-size: 0.92rem; text-align: center; max-width: 520px; }
+    .spinner {
+      width: 34px; height: 34px; border: 3px solid #e3e7ec; border-top-color: #1f3a5f;
+      border-radius: 50%; animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div id="loading">
+    <div class="spinner"></div>
+    <h1>Bölgesel Ürün Arama Motoru</h1>
+    <p>Python ortamı tarayıcıda hazırlanıyor. İlk açılış internet hızına göre 20–60 saniye sürebilir;
+      sonraki açılışlar önbellekten daha hızlıdır.</p>
+  </div>
+  <div id="root"></div>
+  <script type="module">
+    import { mount } from "https://cdn.jsdelivr.net/npm/@stlite/browser@1.13.0/build/stlite.js";
+
+    // Uygulamanın tarayıcıdaki sanal dosya sistemine kopyalanan dosyaları
+    const FILES = [
+      "app.py",
+      "src/__init__.py",
+      "src/preprocessor.py",
+      "src/zone_indexer.py",
+      "src/parametric_index.py",
+      "src/search_engine.py",
+      "src/evaluator.py",
+      "src/significance.py",
+      "src/experiment.py",
+      "data/products.json",
+      "data/test_queries.json",
+      "outputs/summary.json",
+      "outputs/results/senaryo_ozet.csv",
+      "outputs/results/senaryo_sorgu_bazinda.csv",
+      "outputs/results/anlamlilik_testleri.csv",
+      "outputs/results/duyarlilik.csv",
+      "outputs/results/izgara_arama.csv",
+      "outputs/results/capraz_dogrulama.csv",
+      "outputs/results/on_isleme_ablasyonu.csv",
+      "outputs/results/olceklenme.csv",
+      "outputs/results/sorgu_turu_ndcg3.csv",
+      "outputs/results/skor_modlari.csv",
+      "outputs/results/skor_modlari_anlamlilik.csv",
+      "outputs/results/skor_modlari_en_iyi_agirlik.csv",
+      "outputs/figures/01_senaryo_metrikleri.png",
+      "outputs/figures/02_tahmini_ctr.png",
+      "outputs/figures/03_sorgu_turu_ndcg.png",
+      "outputs/figures/04_duyarlilik.png",
+      "outputs/figures/05_izgara_arama.png",
+      "outputs/figures/06_sorgu_bazinda_ndcg.png",
+      "outputs/figures/07_olceklenme.png",
+      "outputs/figures/08_on_isleme_ablasyonu.png",
+      "outputs/figures/09_skor_modlari.png",
+    ];
+
+    const files = Object.fromEntries(FILES.map((p) => [p, { url: "./" + p }]));
+
+    mount(
+      {
+        entrypoint: "app.py",
+        files,
+        // pandas Styler.background_gradient matplotlib renk haritalarını kullanır
+        requirements: ["matplotlib"],
+        streamlitConfig: {
+          "theme.base": "light",
+          "theme.primaryColor": "#1f3a5f",
+          "theme.backgroundColor": "#ffffff",
+          "theme.secondaryBackgroundColor": "#f4f6f9",
+          "theme.textColor": "#1b2430",
+          "client.toolbarMode": "minimal",
+        },
+      },
+      document.getElementById("root"),
+    );
+
+    // Streamlit arayüzü göründüğünde yükleme ekranını kaldır
+    const observer = new MutationObserver(() => {
+      if (document.querySelector('[data-testid="stAppViewContainer"]')) {
+        document.getElementById("loading").remove();
+        observer.disconnect();
+      }
+    });
+    observer.observe(document.getElementById("root"), { childList: true, subtree: true });
+  </script>
+</body>
+</html>
