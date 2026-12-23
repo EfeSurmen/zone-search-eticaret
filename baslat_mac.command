@@ -1,25 +1,27 @@
 #!/bin/bash
-# macOS ve Linux: çift tıklayarak (ya da ./baslat_mac.command ile) siteyi açar.
-# Kurulum gerekmez: site yalnızca Python'un standart kütüphanesini kullanır.
+# macOS: çift tıklayarak çalıştırın.
+# İlk çalıştırmada sanal ortam (.venv) kurulur ve bağımlılıklar yüklenir (birkaç dakika sürebilir).
+# Sonraki çalıştırmalarda uygulama doğrudan açılır.
 
 cd "$(dirname "$0")" || exit 1
 
-PY=""
-for cand in python3 python; do
-  if command -v "$cand" >/dev/null 2>&1 && "$cand" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' 2>/dev/null; then
-    PY="$cand"
-    break
-  fi
-done
-
-if [ -z "$PY" ]; then
-  echo "Python 3.9 veya üzeri bulunamadı. https://www.python.org/downloads/ adresinden kurup tekrar deneyin."
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "Python 3 bulunamadı. https://www.python.org/downloads/ adresinden Python 3.9 veya üzerini kurun."
   read -r -p "Kapatmak için Enter'a basın..."
   exit 1
 fi
 
-"$PY" server.py
-status=$?
-if [ $status -ne 0 ]; then
-  read -r -p "Site kapandı (çıkış kodu $status). Kapatmak için Enter'a basın..."
+if [ ! -x ".venv/bin/python" ]; then
+  echo "Sanal ortam kuruluyor..."
+  python3 -m venv .venv || { read -r -p "Sanal ortam kurulamadı. Enter..."; exit 1; }
 fi
+
+if [ ! -f ".venv/.kurulum_tamam" ]; then
+  echo "Bağımlılıklar yükleniyor..."
+  .venv/bin/python -m pip install --upgrade pip >/dev/null
+  .venv/bin/python -m pip install -r requirements.txt || { read -r -p "Yükleme başarısız. Enter..."; exit 1; }
+  touch .venv/.kurulum_tamam
+fi
+
+echo "Uygulama açılıyor: http://localhost:8501  (kapatmak için bu pencerede Ctrl+C)"
+.venv/bin/python -m streamlit run app.py --server.headless false

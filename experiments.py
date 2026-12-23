@@ -11,11 +11,6 @@ Deneysel karşılaştırma betiği.
     outputs/summary.json    arayüzün ve raporun kullandığı özet değerler
 """
 
-import sys
-
-if sys.version_info < (3, 9):
-    sys.exit("Bu proje Python 3.9 veya üzerini gerektirir (şu anki sürüm: %s)." % sys.version.split()[0])
-
 import argparse
 import json
 import logging
@@ -36,8 +31,6 @@ from src.experiment import (
     ZONES,
     QueryMatrixCache,
     by_query_type,
-    flat_baseline,
-    typo_robustness,
     grid_search,
     leave_one_out,
     load_queries,
@@ -49,7 +42,6 @@ from src.experiment import (
     sensitivity,
     significance_table,
 )
-from src.console import use_utf8
 from src.search_engine import EcommerceSearchEngine
 from src.zone_indexer import ZoneIndexer
 
@@ -77,21 +69,6 @@ plt.rcParams.update({
     "savefig.dpi": 200,
     "savefig.bbox": "tight",
 })
-
-
-def json_safe(obj):
-    """NaN ve sonsuz değerleri null yapar: tarayıcılar NaN içeren JSON'u okuyamaz."""
-    if isinstance(obj, dict):
-        return {str(k): json_safe(v) for k, v in obj.items()}
-    if isinstance(obj, (list, tuple)):
-        return [json_safe(v) for v in obj]
-    if isinstance(obj, (np.integer,)):
-        return int(obj)
-    if isinstance(obj, (float, np.floating)):
-        return float(obj) if np.isfinite(obj) else None
-    if isinstance(obj, np.bool_):
-        return bool(obj)
-    return obj
 
 
 def short(name: str) -> str:
@@ -255,7 +232,7 @@ def plot_scoring_modes(sc_sum: pd.DataFrame, best: pd.DataFrame):
     modes = list(SCORING_LABELS_TR)
     order = list(SCENARIOS.keys())
     pivot = sc_sum.pivot_table(index="scenario", columns="scoring", values="NDCG@3").loc[order, modes]
-    fig, axes = plt.subplots(1, 2, figsize=(13.5, 4.8), gridspec_kw={"width_ratios": [1.25, 1]})
+    fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.6), gridspec_kw={"width_ratios": [1.25, 1]})
     ax = axes[0]
     im = ax.imshow(pivot.values, cmap="Blues", vmin=0.4, vmax=1.0, aspect="auto")
     ax.set_xticks(range(len(modes)), [SCORING_LABELS_TR[m].replace(" (", "\n(") for m in modes], fontsize=8.5)
@@ -282,57 +259,15 @@ def plot_scoring_modes(sc_sum: pd.DataFrame, best: pd.DataFrame):
         ax.text(j, 1.13, f"CTR@3 %{base.loc[m, 'CTR@3']:.1f}", ha="center", fontsize=8.5, color="#3b4a5a")
     ax.set_xticks(x, [SCORING_LABELS_TR[m].replace(" (", "\n(") for m in modes], fontsize=8.5)
     ax.set_ylim(0, 1.22)
-    ax.legend(ncol=3, frameon=False, loc="lower left", bbox_to_anchor=(0, 1.0), fontsize=8)
-    ax.set_title("Varsayılan ağırlıklarda (0.4/0.3/0.2/0.1)", loc="left", fontweight="bold", pad=22)
+    ax.legend(ncol=3, frameon=False, loc="lower center", fontsize=8)
+    ax.set_title("Varsayılan ağırlıklarda (0.4/0.3/0.2/0.1)", loc="left", fontweight="bold")
     fig.tight_layout()
     fig.savefig(FIG / "09_skor_modlari.png")
     plt.close(fig)
 
 
-def plot_flat_vs_zone(flat_sum: pd.DataFrame):
-    modes = [("coverage", "Kapsama oranı"), ("tfidf", "TF-IDF kosinüs (lnc.ltc)"), ("bm25f", "BM25F (düz indekste BM25)")]
-    labels = ["Düz indeks (tek alan)", "Bölgesel indeks (0.4/0.3/0.2/0.1)"]
-    colors = ["#9aa9b8", COLORS[0]]
-    fig, ax = plt.subplots(figsize=(9.5, 4.2))
-    x = np.arange(len(modes))
-    for k, (lab, c) in enumerate(zip(labels, colors)):
-        rows = [flat_sum[(flat_sum.scoring == m) & (flat_sum["index"] == lab)].iloc[0] for m, _ in modes]
-        vals = [r["NDCG@3"] for r in rows]
-        err = [[v - r["NDCG@3_ci_low"] for v, r in zip(vals, rows)], [r["NDCG@3_ci_high"] - v for v, r in zip(vals, rows)]]
-        bars = ax.bar(x + (k - 0.5) * 0.36, vals, 0.36, yerr=err, capsize=4, color=c, label=lab,
-                      error_kw={"elinewidth": 1, "ecolor": "#3b4a5a"})
-        for b, v in zip(bars, vals):
-            ax.text(b.get_x() + b.get_width() / 2, 0.52, f"{v:.3f}", ha="center", fontsize=9,
-                    color="white" if c == COLORS[0] else "#1b2430", fontweight="bold")
-    ax.set_xticks(x, [m[1] for m in modes])
-    ax.set_ylim(0.5, 1.0)
-    ax.set_ylabel("NDCG@3 (33 sorgu, %95 güven aralığı)")
-    ax.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, fontsize=8.5)
-    ax.set_title("Bölgelere ayırmanın düz indekse göre kazancı", loc="left", fontweight="bold", pad=26)
-    fig.savefig(FIG / "10_duz_indeks_karsilastirma.png")
-    plt.close(fig)
-
-
-def plot_typo(typo_sum: pd.DataFrame):
-    fig, ax = plt.subplots(figsize=(8.5, 3.8))
-    y = np.arange(len(typo_sum))
-    colors = [COLORS[0], COLORS[4], COLORS[2]]
-    bars = ax.barh(y, typo_sum["NDCG@3"], color=colors, height=0.55)
-    for b, (_, r) in zip(bars, typo_sum.iterrows()):
-        ax.text(b.get_width() + 0.005, b.get_y() + b.get_height() / 2,
-                f"{r['NDCG@3']:.3f}   ·   CTR@3 %{r['CTR@3']:.1f}", va="center", fontsize=9)
-    ax.set_yticks(y, typo_sum["durum"])
-    ax.invert_yaxis()
-    ax.set_xlim(0.6, 1.08)
-    ax.set_xlabel("NDCG@3")
-    ax.set_title("Yazım hatalı sorgular ve otomatik düzeltme (k-gram + düzenleme mesafesi)", loc="left", fontweight="bold")
-    fig.savefig(FIG / "11_yazim_hatasi.png")
-    plt.close(fig)
-
-
 # ---------------------------------------------------------------------- #
 def main(quick: bool = False):
-    use_utf8()
     logging.basicConfig(level=logging.WARNING)
     for d in (RES, FIG):
         d.mkdir(parents=True, exist_ok=True)
@@ -377,20 +312,7 @@ def main(quick: bool = False):
     sc_sig.to_csv(RES / "skor_modlari_anlamlilik.csv", index=False, encoding="utf-8-sig")
     sc_best.to_csv(RES / "skor_modlari_en_iyi_agirlik.csv", index=False, encoding="utf-8-sig")
 
-    # 9. Düz indeks karşılaştırması
-    flat_sum, flat_sig, flat_pq = flat_baseline(CATALOG, queries)
-    flat_sum.to_csv(RES / "duz_indeks_karsilastirma.csv", index=False, encoding="utf-8-sig")
-    flat_sig.to_csv(RES / "duz_indeks_anlamlilik.csv", index=False, encoding="utf-8-sig")
-    flat_pq.to_csv(RES / "duz_indeks_sorgu_bazinda.csv", index=False, encoding="utf-8-sig")
-
-    # 10. Yazım hatası dayanıklılığı
-    typo_sum, typo_pq = typo_robustness(engine, queries)
-    typo_sum.to_csv(RES / "yazim_hatasi.csv", index=False, encoding="utf-8-sig")
-    typo_pq.to_csv(RES / "yazim_hatasi_sorgu_bazinda.csv", index=False, encoding="utf-8-sig")
-
     # Grafikler
-    plot_flat_vs_zone(flat_sum)
-    plot_typo(typo_sum)
     plot_scoring_modes(sc_sum, sc_best)
     plot_scenario_metrics(summary)
     plot_ctr(summary)
@@ -426,17 +348,9 @@ def main(quick: bool = False):
             "significance_vs_coverage": sc_sig.to_dict(orient="records"),
             "grid_best": sc_best.to_dict(orient="records"),
         },
-        "flat_vs_zone": {
-            "summary": flat_sum.to_dict(orient="records"),
-            "significance": flat_sig.to_dict(orient="records"),
-        },
-        "typo": {
-            "summary": typo_sum.to_dict(orient="records"),
-            "recovered": int(typo_pq["recovered"].sum()),
-        },
     }
     with open(OUT / "summary.json", "w", encoding="utf-8") as f:
-        json.dump(json_safe(summary_json), f, ensure_ascii=False, indent=2, allow_nan=False)
+        json.dump(summary_json, f, ensure_ascii=False, indent=2, default=float)
 
     pd.set_option("display.width", 200)
     cols = ["scenario", "P@3", "MAP", "MRR", "NDCG@3", "NDCG@5", "CTR@3", "latency_ms_mean"]
@@ -458,12 +372,6 @@ def main(quick: bool = False):
     print(sc_sig[["scoring", "metric", "diff", "queries_changed", "t_p", "wilcoxon_p", "permutation_p"]]
           .round(4).to_string(index=False))
     print(sc_best.round(4).to_string(index=False))
-    print("\n=== Düz indeks / bölgesel indeks ===")
-    print(flat_sum[["scoring", "index", "P@3", "MAP", "NDCG@3", "NDCG@3_ci_low", "NDCG@3_ci_high", "CTR@3"]]
-          .round(4).to_string(index=False))
-    print(flat_sig.round(4).to_string(index=False))
-    print("\n=== Yazım hatası dayanıklılığı ===")
-    print(typo_sum.round(4).to_string(index=False))
     print("\n=== Ölçeklenme ===")
     print(scal.round(3).to_string(index=False))
     print(f"\nTüm çıktılar '{OUT}' altına yazıldı ({time.perf_counter() - t0:.1f} s).")

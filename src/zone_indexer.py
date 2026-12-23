@@ -47,9 +47,6 @@ class ZoneIndexer:
         # TF-IDF skoru için: bölge -> ürün -> {terim: tf}, bölge -> ürün -> lnc vektör normu
         self.zone_tf: Dict[str, Dict[str, Dict[str, int]]] = {z: {} for z in self.ZONES}
         self.zone_norm: Dict[str, Dict[str, float]] = {z: {} for z in self.ZONES}
-        # BM25F için: bölge -> ürün -> bölgedeki terim sayısı (uzunluk)
-        self.zone_len: Dict[str, Dict[str, int]] = {z: {} for z in self.ZONES}
-        self._avg_len: Dict[str, float] = {}
         # belge frekansı: terimin herhangi bir bölgesinde geçtiği ürün sayısı
         self.doc_freq: Dict[str, int] = defaultdict(int)
         self.parametric = ParametricIndex()
@@ -132,7 +129,6 @@ class ZoneIndexer:
         """Tek bir ürünü bölge dizinlerine ve parametrik indekse ekler."""
         pid = product["product_id"]
         self.products[pid] = product
-        self._avg_len.clear()
         seen: Set[str] = set()
         for zone in self.ZONES:
             tf = Counter(self.preprocessor.preprocess(product.get(zone, "")))
@@ -141,7 +137,6 @@ class ZoneIndexer:
             if tf:
                 self.zone_tf[zone][pid] = dict(tf)
                 self.zone_norm[zone][pid] = math.sqrt(sum((1 + math.log10(c)) ** 2 for c in tf.values()))
-                self.zone_len[zone][pid] = sum(tf.values())
             seen.update(tf)
         for term in seen:
             self.doc_freq[term] += 1
@@ -153,8 +148,6 @@ class ZoneIndexer:
             self.zone_index[zone].clear()
             self.zone_tf[zone].clear()
             self.zone_norm[zone].clear()
-            self.zone_len[zone].clear()
-        self._avg_len.clear()
         self.doc_freq.clear()
         self.parametric.clear()
 
@@ -175,22 +168,6 @@ class ZoneIndexer:
         """idf(t) = log10(N / df_t); dizinde olmayan terim için 0."""
         df = self.doc_freq.get(term, 0)
         return math.log10(len(self.products) / df) if df else 0.0
-
-    def bm25_idf(self, term: str) -> float:
-        """BM25 idf'i: log(1 + (N - df + 0.5) / (df + 0.5)); her zaman pozitif."""
-        n, df = len(self.products), self.doc_freq.get(term, 0)
-        return math.log(1 + (n - df + 0.5) / (df + 0.5)) if df else 0.0
-
-    def zone_length(self, zone: str, pid: str) -> int:
-        """Ürünün verilen bölgesindeki terim sayısı."""
-        return self.zone_len[zone].get(pid, 0)
-
-    def avg_zone_length(self, zone: str) -> float:
-        """Bölgenin ortalama uzunluğu (bölgesi boş ürünler 0 sayılır)."""
-        if zone not in self._avg_len:
-            n = len(self.products)
-            self._avg_len[zone] = sum(self.zone_len[zone].values()) / n if n else 0.0
-        return self._avg_len[zone]
 
     def vocabulary(self) -> List[str]:
         """Tüm bölgelerdeki terimlerin birleşimi (alfabetik)."""

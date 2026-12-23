@@ -9,8 +9,6 @@ Bölge ağırlıklarıyla ilgili deneyler.
   6. Ön işleme ablasyonu      : kök bulma / aksan normalizasyonu açık-kapalı
   7. Gecikme ve ölçeklenme    : katalog büyüdükçe dizin kurma ve sorgu süresi
   8. Bölge içi skor modları   : kapsama oranı / Boolean / TF-IDF (lnc.ltc) karşılaştırması
-  9. Düz indeks karşılaştırması: bölgelere ayırmanın tek alanlı dizine göre kazancı
- 10. Yazım hatası dayanıklılığı: hatalı yazılmış sorgular, yazım düzeltme açık / kapalı
 
 Izgara aramada her kombinasyon için motoru baştan çalıştırmak yerine, her sorgu
 için aday ürünlerin bölge eşleşme oranları (s_i) bir kez hesaplanır; skor daha
@@ -33,13 +31,11 @@ from .preprocessor import TextPreprocessor
 from .search_engine import (
     DEFAULT_SCORING,
     DEFAULT_WEIGHTS,
-    LINEAR_MODES,
     SCORING_MODES,
     EcommerceSearchEngine,
     normalize_weights,
 )
-from .significance import bootstrap_ci, compare_paired
-from .spelling import SpellingCorrector
+from .significance import compare_paired
 from .zone_indexer import ZoneIndexer
 
 ZONES = list(ZoneIndexer.ZONES)
@@ -76,16 +72,13 @@ def weights_label(w: Dict[str, float]) -> str:
 class QueryMatrixCache:
     """
     Her sorgu için aday ürünlerin bölge eşleşme derecesi matrisini (n × 4) tutar.
-    `scoring` motorun bölge içi skor modudur. Doğrusal modlarda skor S · g olduğu için
-    ağırlık değiştiğinde motoru yeniden çalıştırmaya gerek kalmaz. BM25F doğrusal
-    olmadığından o modda skorlar her ağırlık için motorla yeniden hesaplanır.
+    `scoring` motorun bölge içi skor modudur; skor her modda S · g olduğu için
+    ağırlık değiştiğinde motoru yeniden çalıştırmaya gerek kalmaz.
     """
 
     def __init__(self, engine: EcommerceSearchEngine, queries: List[dict], scoring: str = DEFAULT_SCORING):
         self.queries = queries
         self.scoring = scoring
-        self.engine = engine
-        self.linear = scoring in LINEAR_MODES
         self.entries = []
         unit = {z: 1.0 for z in ZONES}
         for q in queries:
@@ -93,22 +86,18 @@ class QueryMatrixCache:
             pids = sorted(engine.candidate_ids(terms))
             qvec = engine.query_vector(terms) if scoring == "tfidf" and terms else None
             S = np.zeros((len(pids), len(ZONES)))
-            if self.linear:
-                for row, pid in enumerate(pids):
-                    _, zone_scores, _ = engine.score_product(pid, terms, unit, scoring, qvec)
-                    S[row] = [zone_scores[z] for z in ZONES]
+            for row, pid in enumerate(pids):
+                _, zone_scores, _ = engine.score_product(pid, terms, unit, scoring, qvec)
+                S[row] = [zone_scores[z] for z in ZONES]
             ratings = np.array([engine.indexer.products[p]["rating"] for p in pids])
-            self.entries.append((pids, S, ratings, terms))
+            self.entries.append((pids, S, ratings))
 
     def ranked_ids(self, idx: int, weights: Dict[str, float]) -> List[str]:
-        pids, S, ratings, terms = self.entries[idx]
+        pids, S, ratings = self.entries[idx]
         if not pids:
             return []
-        if self.linear:
-            g = np.array([weights[z] for z in ZONES])
-            scores = np.round(S @ g, 6)
-        else:
-            scores = np.round([self.engine.score_product(pid, terms, weights, self.scoring)[0] for pid in pids], 6)
+        g = np.array([weights[z] for z in ZONES])
+        scores = np.round(S @ g, 6)
         keep = scores > 0
         order = sorted(
             (i for i in range(len(pids)) if keep[i]),
@@ -150,8 +139,6 @@ def run_scenarios(engine, queries, cache: QueryMatrixCache, scenarios=SCENARIOS)
         lat = time_queries(engine, queries, w)
         row = {"scenario": name, "weights": weights_label(normalize_weights(w))}
         row.update({m: pq[m].mean() for m in SearchEvaluator.METRICS})
-        row["NDCG@3_ci_low"], row["NDCG@3_ci_high"] = bootstrap_ci(pq["NDCG@3"].values)
-        row["CTR@3_ci_low"], row["CTR@3_ci_high"] = bootstrap_ci(pq["CTR@3"].values)
         row["latency_ms_mean"] = float(np.mean(lat))
         row["latency_ms_p95"] = float(np.percentile(lat, 95))
         summary.append(row)
@@ -302,7 +289,7 @@ def preprocessing_ablation(catalog_path, queries) -> pd.DataFrame:
 # 7. Ölçeklenme
 # ---------------------------------------------------------------------- #
 def replicate_catalog(products: Sequence[dict], factor: int) -> List[dict]:
-    """Kataloğu `factor` kez çoğaltır (yalnızca kimlikler değişir); gecikme ölçümü için yapay büyütme."""
+    """Kataloğu `factor` kez çoğaltır (yalnızca kimlikler değişir) — gecikme ölçümü için yapay büyütme."""
     out = []
     for k in range(factor):
         for p in products:
@@ -336,7 +323,6 @@ SCORING_LABELS_TR = {
     "coverage": "Kapsama oranı (varsayılan)",
     "boolean": "Boolean (bölge içinde AND)",
     "tfidf": "TF-IDF kosinüs (lnc.ltc)",
-    "bm25f": "BM25F (k1 = 1.2)",
 }
 
 
@@ -381,118 +367,3 @@ def scoring_comparison(engine: EcommerceSearchEngine, queries: List[dict], step:
                 "wilcoxon_p": res.wilcoxon_p, "permutation_p": res.permutation_p,
             })
     return (pd.DataFrame(summary_rows), per_query_df, pd.DataFrame(sig_rows), pd.DataFrame(best_rows))
-
-
-# ---------------------------------------------------------------------- #
-# 9. Düz (bölgesiz) indeks karşılaştırması
-# ---------------------------------------------------------------------- #
-def flatten_catalog(products: Sequence[dict]) -> List[dict]:
-    """Dört bölgenin metnini tek alanda birleştirir: bölgelerin ayrımı ortadan kalkar."""
-    out = []
-    for p in products:
-        q = dict(p)
-        q["title"] = " ".join(str(p.get(z, "")) for z in ZONES)
-        q["brand"] = "-"  # zorunlu alan; ön işlemede noktalama olarak atılır, dizine terim eklemez
-        q["description"] = q["review"] = ""
-        out.append(q)
-    return out
-
-
-def flat_baseline(catalog_path, queries) -> tuple:
-    """
-    Aynı ön işleme ve aynı skor modlarıyla, ürün metnini tek alanda dizinleyen
-    klasik bir motor kurulur ve bölgesel motorla sorgu bazında karşılaştırılır.
-    Dönüş: (özet tablo, anlamlılık tablosu, sorgu bazında tablo)
-    """
-    products = ZoneIndexer.read_catalog(catalog_path)
-    zone_idx = ZoneIndexer(); zone_idx.build(products)
-    flat_idx = ZoneIndexer(); flat_idx.build(flatten_catalog(products))
-    zone_engine, flat_engine = EcommerceSearchEngine(zone_idx), EcommerceSearchEngine(flat_idx)
-    only_text = {"title": 1.0, "brand": 0.0, "description": 0.0, "review": 0.0}
-
-    summary, sig, per_query = [], [], []
-    # BM25F düz indekste tek alanlı klasik BM25'e dönüşür
-    for mode in ("coverage", "tfidf", "bm25f"):
-        zdf = QueryMatrixCache(zone_engine, queries, scoring=mode).evaluate(DEFAULT_WEIGHTS)
-        fdf = QueryMatrixCache(flat_engine, queries, scoring=mode).evaluate(only_text)
-        for label, df in (("Düz indeks (tek alan)", fdf), ("Bölgesel indeks (0.4/0.3/0.2/0.1)", zdf)):
-            lo, hi = bootstrap_ci(df["NDCG@3"].values)
-            summary.append({"scoring": mode, "index": label,
-                            **{m: df[m].mean() for m in SearchEvaluator.METRICS},
-                            "NDCG@3_ci_low": lo, "NDCG@3_ci_high": hi})
-            per_query.append(df.assign(scoring=mode, index=label))
-        for m in ("NDCG@3", "MAP", "CTR@3"):
-            r = compare_paired(fdf[m].values, zdf[m].values)
-            sig.append({"scoring": mode, "metric": m, "flat_mean": r.mean_a, "zone_mean": r.mean_b,
-                        "diff": r.mean_diff, "queries_changed": r.n_changed, "t_p": r.t_p,
-                        "wilcoxon_p": r.wilcoxon_p, "permutation_p": r.permutation_p})
-    return pd.DataFrame(summary), pd.DataFrame(sig), pd.concat(per_query, ignore_index=True)
-
-
-# ---------------------------------------------------------------------- #
-# 10. Yazım hatası dayanıklılığı
-# ---------------------------------------------------------------------- #
-KEYBOARD_ROWS = ("qwertyuıopğü", "asdfghjklşi", "zxcvbnmöç")
-
-
-def keyboard_neighbour(ch: str) -> str:
-    """Türkçe Q klavyede aynı sıradaki sağ komşu harf (sıranın sonunda sol komşu)."""
-    for row in KEYBOARD_ROWS:
-        i = row.find(ch)
-        if i >= 0:
-            return row[i + 1] if i + 1 < len(row) else row[i - 1]
-    return "x"
-
-
-def make_typo(query: str, seed: int) -> str:
-    """
-    Sorgunun en uzun kelimesine belirlenimli bir yazım hatası ekler.
-    seed % 3: 0 = ortadaki harfi sil, 1 = yan yana iki farklı harfin yerini değiştir,
-    2 = ortadaki harfi klavyede yanındaki harfle değiştir.
-    """
-    words = query.split()
-    idx = max(range(len(words)), key=lambda i: (len(words[i]) if not words[i].isdigit() else 0, -i))
-    w = words[idx]
-    if len(w) < 4:
-        return query
-    m = len(w) // 2
-    op = seed % 3
-    if op == 0:
-        w = w[:m] + w[m + 1:]
-    elif op == 1:
-        while m < len(w) - 1 and w[m - 1] == w[m]:
-            m += 1
-        w = w[:m - 1] + w[m] + w[m - 1] + w[m + 1:]
-    else:
-        w = w[:m] + keyboard_neighbour(w[m]) + w[m + 1:]
-    words[idx] = w
-    return " ".join(words)
-
-
-def typo_robustness(engine: EcommerceSearchEngine, queries: List[dict]) -> tuple:
-    """
-    Her test sorgusunun hatalı bir kopyası üretilir ve üç durumda ölçülür:
-    doğru yazım, hatalı yazım, hatalı yazım + otomatik düzeltme.
-    Dönüş: (özet tablo, sorgu bazında tablo)
-    """
-    corrector = SpellingCorrector(engine.indexer)
-    rows = []
-    for i, q in enumerate(queries):
-        typo = make_typo(q["query"], i)
-        fixed = corrector.correct(typo).corrected
-        qrel = q["relevant_docs"]
-        rows.append({
-            "query_id": q["query_id"], "query": q["query"], "typo": typo, "corrected": fixed,
-            "recovered": engine.parse_query(fixed) == engine.parse_query(q["query"]),
-            **{f"{m}_dogru": v for m, v in SearchEvaluator.evaluate_query(engine.ranked_ids(q["query"]), qrel).items()},
-            **{f"{m}_hatali": v for m, v in SearchEvaluator.evaluate_query(engine.ranked_ids(typo), qrel).items()},
-            **{f"{m}_duzeltilmis": v for m, v in SearchEvaluator.evaluate_query(engine.ranked_ids(fixed), qrel).items()},
-        })
-    df = pd.DataFrame(rows)
-    summary = pd.DataFrame([
-        {"durum": label, **{m: df[f"{m}_{key}"].mean() for m in ("P@3", "MAP", "NDCG@3", "CTR@3")}}
-        for label, key in (("Doğru yazım", "dogru"), ("Hatalı yazım", "hatali"),
-                           ("Hatalı yazım + düzeltme", "duzeltilmis"))
-    ])
-    summary["kurtarilan_sorgu"] = [len(df), 0, int(df["recovered"].sum())]
-    return summary, df

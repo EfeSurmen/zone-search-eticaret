@@ -2,70 +2,106 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Bölgesel Ürün Arama - Proje 1.2</title>
-  <meta name="description" content="Başlık, marka, açıklama ve yorum bölgelerine ayrılmış ürün kataloğunda ağırlıklı bölge skoru ile arama." />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='4' width='28' height='5' rx='2' fill='%233245A8'/%3E%3Crect x='2' y='11' width='20' height='5' rx='2' fill='%230A8F84'/%3E%3Crect x='2' y='18' width='14' height='5' rx='2' fill='%23B7791F'/%3E%3Crect x='2' y='25' width='8' height='5' rx='2' fill='%23B23A6B'/%3E%3C/svg%3E" />
-  <meta name="theme-color" content="#1b2452" />
-  <link rel="preload" href="web/fonts/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="web/app.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔎</text></svg>" />
+  <title>Bölgesel Ürün Arama — Proje 1.2</title>
+  <!--
+    Kurulum gerektirmeyen web sürümü.
+    Aynı app.py ve src/ paketi, stlite (Streamlit + Pyodide) ile doğrudan tarayıcıda çalışır;
+    sunucu tarafında Python gerekmez. GitHub Pages üzerinden yayınlanır.
+  -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@1.13.0/build/stlite.css" />
+  <style>
+    #loading {
+      position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 14px; font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #1b2430; background: #fff; z-index: 10;
+    }
+    #loading h1 { font-size: 1.35rem; margin: 0; }
+    #loading p { margin: 0; color: #5b6675; font-size: 0.92rem; text-align: center; max-width: 520px; }
+    .spinner {
+      width: 34px; height: 34px; border: 3px solid #e3e7ec; border-top-color: #1f3a5f;
+      border-radius: 50%; animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
 </head>
 <body>
-  <a class="skip" href="#main">İçeriğe geç</a>
-  <header class="topbar">
-    <a class="brand" href="#/" aria-label="Ana sayfa: ürün arama">
-      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-        <rect x="2" y="4" width="28" height="5" rx="2" class="z-title" />
-        <rect x="2" y="11" width="20" height="5" rx="2" class="z-brand" />
-        <rect x="2" y="18" width="14" height="5" rx="2" class="z-description" />
-        <rect x="2" y="25" width="8" height="5" rx="2" class="z-review" />
-      </svg>
-      <span>Bölgesel Ürün Arama</span>
-    </a>
-    <nav class="nav" aria-label="Sayfalar">
-      <a href="#/" data-route="ara">Ara</a>
-      <a href="#/deneyler" data-route="deneyler">Deneyler</a>
-      <a href="#/dizin" data-route="dizin">Dizin</a>
-      <a href="#/hakkinda" data-route="hakkinda">Hakkında</a>
-    </nav>
-    <span class="engine-status" id="engine-status" title="Arama motorunun çalıştığı yer">Bağlanıyor</span>
-  </header>
-
-  <div id="boot" class="boot" hidden>
-    <div class="boot-box">
-      <div class="boot-bar"><span id="boot-progress"></span></div>
-      <p id="boot-text">Arama motoru tarayıcıda hazırlanıyor…</p>
-      <p class="muted small">Sunucu bulunamadığı için Python kodu doğrudan tarayıcıda çalıştırılıyor. İlk açılış bağlantı hızına göre 10–30 saniye sürer.</p>
-    </div>
+  <div id="loading">
+    <div class="spinner"></div>
+    <h1>Bölgesel Ürün Arama Motoru</h1>
+    <p>Python ortamı tarayıcıda hazırlanıyor. İlk açılış internet hızına göre 20–60 saniye sürebilir;
+      sonraki açılışlar önbellekten daha hızlıdır.</p>
   </div>
+  <div id="root"></div>
+  <script type="module">
+    import { mount } from "https://cdn.jsdelivr.net/npm/@stlite/browser@1.13.0/build/stlite.js";
 
-  <main id="main" tabindex="-1"></main>
+    // Uygulamanın tarayıcıdaki sanal dosya sistemine kopyalanan dosyaları
+    const FILES = [
+      "app.py",
+      "src/__init__.py",
+      "src/preprocessor.py",
+      "src/zone_indexer.py",
+      "src/parametric_index.py",
+      "src/search_engine.py",
+      "src/evaluator.py",
+      "src/significance.py",
+      "src/experiment.py",
+      "data/products.json",
+      "data/test_queries.json",
+      "outputs/summary.json",
+      "outputs/results/senaryo_ozet.csv",
+      "outputs/results/senaryo_sorgu_bazinda.csv",
+      "outputs/results/anlamlilik_testleri.csv",
+      "outputs/results/duyarlilik.csv",
+      "outputs/results/izgara_arama.csv",
+      "outputs/results/capraz_dogrulama.csv",
+      "outputs/results/on_isleme_ablasyonu.csv",
+      "outputs/results/olceklenme.csv",
+      "outputs/results/sorgu_turu_ndcg3.csv",
+      "outputs/results/skor_modlari.csv",
+      "outputs/results/skor_modlari_anlamlilik.csv",
+      "outputs/results/skor_modlari_en_iyi_agirlik.csv",
+      "outputs/figures/01_senaryo_metrikleri.png",
+      "outputs/figures/02_tahmini_ctr.png",
+      "outputs/figures/03_sorgu_turu_ndcg.png",
+      "outputs/figures/04_duyarlilik.png",
+      "outputs/figures/05_izgara_arama.png",
+      "outputs/figures/06_sorgu_bazinda_ndcg.png",
+      "outputs/figures/07_olceklenme.png",
+      "outputs/figures/08_on_isleme_ablasyonu.png",
+      "outputs/figures/09_skor_modlari.png",
+    ];
 
-  <footer class="footer">
-    <div class="wrap footer-inner">
-      <div><strong>Akıllı Bilgi Erişim Sistemleri ve Metin Analitiği</strong>, Proje 1.2: Çok Alanlı (Zone / Parametric) E-Ticaret Ürün Arama Motoru</div>
-      <div id="footer-team"></div>
-    </div>
-  </footer>
+    const files = Object.fromEntries(FILES.map((p) => [p, { url: "./" + p }]));
 
-  <aside id="drawer" class="drawer" aria-hidden="true" aria-labelledby="drawer-title" role="dialog" aria-modal="true">
-    <div class="drawer-head">
-      <h2 id="drawer-title">Ürün</h2>
-      <button class="icon-btn" data-close-drawer aria-label="Kapat">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-      </button>
-    </div>
-    <div id="drawer-body" class="drawer-body"></div>
-  </aside>
-  <div id="scrim" class="scrim" hidden data-close-drawer></div>
+    mount(
+      {
+        entrypoint: "app.py",
+        files,
+        // pandas Styler.background_gradient matplotlib renk haritalarını kullanır
+        requirements: ["matplotlib"],
+        streamlitConfig: {
+          "theme.base": "light",
+          "theme.primaryColor": "#4f46e5",
+          "theme.backgroundColor": "#ffffff",
+          "theme.secondaryBackgroundColor": "#f1f5f9",
+          "theme.textColor": "#0f172a",
+          "client.toolbarMode": "minimal",
+        },
+      },
+      document.getElementById("root"),
+    );
 
-  <dialog id="lightbox" class="lightbox">
-    <form method="dialog"><button class="icon-btn" aria-label="Kapat" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button></form>
-    <img id="lightbox-img" alt="" />
-    <p id="lightbox-caption"></p>
-  </dialog>
-
-  <noscript><p class="noscript">Bu site JavaScript gerektirir.</p></noscript>
-  <script type="module" src="web/app.js"></script>
+    // Streamlit arayüzü göründüğünde yükleme ekranını kaldır
+    const observer = new MutationObserver(() => {
+      if (document.querySelector('[data-testid="stAppViewContainer"]')) {
+        document.getElementById("loading").remove();
+        observer.disconnect();
+      }
+    });
+    observer.observe(document.getElementById("root"), { childList: true, subtree: true });
+  </script>
 </body>
 </html>
