@@ -1,0 +1,48 @@
+name: Testler
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.9", "3.x"]
+        exclude:
+          - os: macos-latest       # Apple işlemcili makinelerde 3.9 derlemesi yok
+            python-version: "3.9"
+        include:
+          - os: macos-latest
+            python-version: "3.10"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      # Önce hiçbir paket kurmadan: site, komut satırı ve arama motoru çalışıyor mu?
+      - name: Kurulumsuz çalışma (kontrol.py)
+        run: python kontrol.py
+
+      - name: README'deki komutlar
+        run: |
+          python cli.py "apple iphone 15 pro" --explain
+          python cli.py "marka:apple kılıf" --scoring bm25f
+
+      - name: Paketleri kur
+        run: python -m pip install -r requirements.txt
+
+      - name: Birim testleri
+        run: python -m pytest -q
+
+      - name: Deneyler hatasız çalışıyor mu
+        run: python experiments.py --quick
