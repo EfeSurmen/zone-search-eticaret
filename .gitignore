@@ -9,4 +9,5 @@ Thumbs.db
 .idea/
 .vscode/
 *.log
-.streamlit/secrets.toml
+.env
+*.env

@@ -11,6 +11,7 @@
 
 - **Web sitesi (kurulum gerekmez):** https://efesurmen.github.io/zone-search-eticaret/
 - **Teknik proje raporu:** [`rapor/Teknik_Proje_Raporu.pdf`](rapor/Teknik_Proje_Raporu.pdf) ([Word sürümü](rapor/Teknik_Proje_Raporu.docx))
+- **Proje posteri:** [`rapor/Proje_Posteri.pdf`](rapor/Proje_Posteri.pdf)
 - **Kaynak kod:** https://github.com/EfeSurmen/zone-search-eticaret ve https://github.com/nisanurdemirci/zone-search-eticaret (aynı proje, iki ekip üyesinin hesabında)
 
 Bu projede e-ticaret ürünleri **başlık, marka, açıklama ve müşteri yorumu** bölgelerine ayrılarak bölgesel ters dizinde (zone index) tutulur. Sonuçlar **ağırlıklı bölge skoru** (dört eşleşme yöntemiyle, BM25F dahil) ile sıralanır, arama istenirse tek bir bölgeyle sınırlanabilir (`marka:apple kılıf`) ve **kategori, fiyat aralığı ve puan** filtreleri parametrik bir indeksle sorguya eklenir. Farklı bölge ağırlıklarının arama hassasiyetine ve tahmini tıklama oranına (CTR) etkisi, elle etiketlenmiş 33 test sorgusu üzerinde istatistiksel testlerle karşılaştırılmıştır.
@@ -39,25 +40,64 @@ Bu projede e-ticaret ürünleri **başlık, marka, açıklama ve müşteri yorum
 | Teslim: CLI veya web demo arayüzü | İkisi de var: `cli.py` ve web sitesi (`server.py` + `index.html`) |
 | Teslim: deneysel karşılaştırma raporu | `rapor/`; tablolar `outputs/results/`, grafikler `outputs/figures/` |
 
-## Çalıştırma
+## Kurulum ve çalıştırma
 
-Python 3.9 veya üzeri yeterli; **site ve komut satırı için hiçbir paket kurmak gerekmez.**
+### Gereksinimler
+
+- **Python 3.9 veya üzeri** (Python 3.9, 3.10 ve 3.13 ile denendi; GitHub Actions her gönderimde Windows, macOS ve Linux'ta test eder) ve **Git**.
+- Harici sistem bağımlılığı, veritabanı, API anahtarı ya da ortam değişkeni yoktur; bu yüzden `.env` dosyası gerekmez.
+- Veri hazırdır: ürün kataloğu ve test sorguları depodaki `data/` klasöründe gelir, indirme ya da hazırlama adımı yoktur.
+
+### Adım adım
+
+**1. Depoyu indirin**
 
 ```bash
-git clone https://github.com/EfeSurmen/zone-search-eticaret.git   # ya da: git clone https://github.com/nisanurdemirci/zone-search-eticaret.git
+git clone https://github.com/EfeSurmen/zone-search-eticaret.git
 cd zone-search-eticaret
-python server.py          # site http://localhost:8000 adresinde açılır
 ```
 
-Windows'ta `python` yerine `py` yazmak gerekebilir; macOS ve Linux'ta `python3` yazılır. Çift tıklayarak açmak için `baslat_windows.bat` (Windows) ya da `baslat_mac.command` (macOS, ilk açılışta *sağ tık → Aç*) kullanılabilir. Site tarayıcıda kurulum olmadan da açılır: https://efesurmen.github.io/zone-search-eticaret/ (ilk açılış 10–30 saniye sürebilir).
+Aynı proje https://github.com/nisanurdemirci/zone-search-eticaret adresinde de vardır; ikisinden biri yeterlidir.
 
-Her şeyin çalıştığını tek komutla görmek için:
+**2. Sanal ortamı oluşturun ve etkinleştirin**
 
 ```bash
-python kontrol.py         # Python sürümü, dosyalar, arama motoru, komut satırı ve site; varsa testler
+python -m venv .venv
 ```
 
-Komut satırı:
+| Sistem | Etkinleştirme komutu |
+|---|---|
+| macOS / Linux | `source .venv/bin/activate` |
+| Windows (Komut İstemi) | `.venv\Scripts\activate.bat` |
+| Windows (PowerShell) | `.venv\Scripts\Activate.ps1` |
+
+macOS ve Linux'ta `python` yerine `python3`, Windows'ta `py` yazmak gerekebilir.
+
+**3. Bağımlılıkları kurun**
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+**4. Uygulamayı çalıştırın (ana komut)**
+
+```bash
+python server.py
+```
+
+Tarayıcıda **http://localhost:8000** adresini açın. Kapatmak için terminalde `Ctrl + C`.
+
+**5. Kontrol edin (isteğe bağlı)**
+
+```bash
+python kontrol.py         # Python sürümü, dosyalar, arama motoru, komut satırı, site ve testler
+python -m pytest          # 109 birim testi
+python experiments.py     # bütün deneyler, tablolar ve grafikler (~15 s)
+```
+
+Not: Web sitesi (`server.py`) ve komut satırı (`cli.py`) yalnızca Python'un standart kütüphanesini kullanır, 3. adım atlansa da çalışır. `requirements.txt` içindeki paketler deneyler, grafikler ve testler içindir. Çift tıklayarak açmak için `baslat_windows.bat` (Windows) ya da `baslat_mac.command` (macOS, ilk açılışta *sağ tık → Aç*) da kullanılabilir. Site kurulum olmadan tarayıcıda da açılır: https://efesurmen.github.io/zone-search-eticaret/ (ilk açılış 10–30 saniye sürebilir).
+
+### Komut satırı
 
 ```bash
 python cli.py "kablosuz kulaklık" --max-price 10000 --explain
@@ -66,15 +106,7 @@ python cli.py "marka:apple kılıf"                  # yalnızca markası Apple 
 python cli.py 'açıklama:"su geçirmez" mont'        # ifadeyi yalnızca açıklamada arar
 python cli.py "samsng kulaklk"                     # yazım önerisi gösterir
 python cli.py --interactive
-```
-
-Deneyleri yeniden üretmek ve testleri çalıştırmak için paketler gerekir:
-
-```bash
-python -m pip install -r requirements.txt
-python experiments.py     # bütün deneyler, tablolar ve grafikler (~15 s)
-python -m pytest          # 109 birim testi
-python generate_data.py   # katalog ve test sorgularını yeniden üretir
+python generate_data.py                            # katalog ve test sorgularını yeniden üretir
 ```
 
 ## Web sitesi
@@ -120,7 +152,7 @@ Site tek bir `index.html` ve `web/` klasöründen oluşur. `python server.py` il
 │   └── webapi.py           web sitesinin kullandığı JSON işlevleri
 ├── data/                   products.json, products.csv, test_queries.json
 ├── outputs/                results/ (CSV tablolar), figures/ (PNG grafikler), summary.json
-├── rapor/                  teknik proje raporu (PDF ve Word)
+├── rapor/                  teknik proje raporu (PDF ve Word) ve proje posteri
 ├── tests/                  birim testleri
 ├── docs/                   ekran görüntüleri
 └── .github/workflows/      GitHub'da otomatik test
