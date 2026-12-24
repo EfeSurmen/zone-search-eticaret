@@ -1,0 +1,53 @@
+name: Testler
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Python 3.9 hazır derlemesi ubuntu-24.04'te artık yok; 22.04 kullanılır.
+          - os: ubuntu-22.04
+            python-version: "3.9"
+          - os: ubuntu-latest
+            python-version: "3.x"
+          - os: windows-latest
+            python-version: "3.9"
+          - os: windows-latest
+            python-version: "3.x"
+          - os: macos-latest
+            python-version: "3.x"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      # Önce hiçbir paket kurmadan: site, komut satırı ve arama motoru çalışıyor mu?
+      - name: Kurulumsuz çalışma (kontrol.py)
+        run: python kontrol.py
+
+      - name: README'deki komutlar
+        run: |
+          python cli.py "apple iphone 15 pro" --explain
+          python cli.py "marka:apple kılıf" --scoring bm25f
+
+      - name: Paketleri kur
+        run: python -m pip install -r requirements.txt
+
+      - name: Birim testleri
+        run: python -m pytest -q
+
+      - name: Deneyler hatasız çalışıyor mu
+        run: python experiments.py --quick

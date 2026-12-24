@@ -79,3 +79,17 @@ def compare_paired(a: Sequence[float], b: Sequence[float]) -> PairedTestResult:
         n_queries=int(a.size),
         n_changed=n_changed,
     )
+
+
+def bootstrap_ci(values: Sequence[float], n_iter: int = 10000, alpha: float = 0.05, seed: int = 42):
+    """
+    Sorgu bazındaki skorların ortalaması için yüzdelik bootstrap güven aralığı.
+    Sorgular yerine konarak yeniden örneklenir; (alt, üst) döner.
+    """
+    x = np.asarray(values, dtype=float)
+    if x.size == 0:
+        return (0.0, 0.0)
+    rng = np.random.default_rng(seed)
+    means = x[rng.integers(0, x.size, size=(n_iter, x.size))].mean(axis=1)
+    lo, hi = np.quantile(means, [alpha / 2, 1 - alpha / 2])
+    return float(lo), float(hi)

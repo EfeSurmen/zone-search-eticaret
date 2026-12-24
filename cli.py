@@ -5,30 +5,45 @@ Komut satırı arayüzü.
     python cli.py "apple iphone 15 pro"
     python cli.py "kablosuz kulaklık" --category "Ses Sistemleri" --max-price 10000
     python cli.py "telefon kılıfı" --weights 0.6 0.2 0.1 0.1 --explain
-    python cli.py "kablosuz kulaklık" --scoring tfidf --explain
+    python cli.py "kablosuz kulaklık" --scoring bm25f --explain
+    python cli.py "marka:apple kılıf"
+    python cli.py 'açıklama:"su geçirmez" mont' 
     python cli.py "nike koşu ayakkabısı" --catalog data/products.csv
     python cli.py --interactive
     python cli.py --stats
 """
 
-import argparse
 import sys
 
+if sys.version_info < (3, 9):
+    sys.exit("Bu proje Python 3.9 veya üzerini gerektirir (şu anki sürüm: %s)." % sys.version.split()[0])
+
+import argparse
+from pathlib import Path
+
+from src.console import use_utf8
+from src.query_parser import split_fields
+from src.spelling import SpellingCorrector
 from src.search_engine import DEFAULT_SCORING, SCORING_MODES, EcommerceSearchEngine, WeightError
 from src.zone_indexer import CatalogError, ZoneIndexer
 
 ZONE_TR = {"title": "başlık", "brand": "marka", "description": "açıklama", "review": "yorum"}
+ROOT = Path(__file__).resolve().parent
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description="Bölgesel ağırlıklı e-ticaret ürün arama motoru (CLI)")
+    p = argparse.ArgumentParser(
+        description="Bölgesel ağırlıklı e-ticaret ürün arama motoru (CLI)",
+        epilog='Bölgede arama: "marka:apple kılıf", "başlık:kulaklık", \'açıklama:"su geçirmez" mont\'. '
+               "Bölge adları: başlık, marka, açıklama, yorum (aksansız ya da İngilizce de yazılabilir).")
     p.add_argument("query", nargs="?", help="arama sorgusu")
-    p.add_argument("--catalog", default="data/products.json", help="ürün kataloğu (.json veya .csv)")
+    p.add_argument("--catalog", default=str(ROOT / "data" / "products.json"),
+                   help="ürün kataloğu (.json veya .csv)")
     p.add_argument("--weights", nargs=4, type=float, metavar=("BAŞLIK", "MARKA", "AÇIKLAMA", "YORUM"),
                    help="bölge ağırlıkları (toplamı 1 değilse otomatik ölçeklenir)")
     p.add_argument("--scoring", choices=list(SCORING_MODES), default=DEFAULT_SCORING,
                    help="bölge içi skor: coverage (kapsama oranı), boolean (tüm terimler aynı bölgede), "
-                        "tfidf (lnc.ltc kosinüs)")
+                        "tfidf (lnc.ltc kosinüs), bm25f (alan ağırlıklı BM25)")
     p.add_argument("--category", help="kategori filtresi")
     p.add_argument("--min-price", type=float)
     p.add_argument("--max-price", type=float)
@@ -54,7 +69,12 @@ def print_results(engine, query, args, weights):
         scoring=args.scoring,
     )
     terms = engine.parse_query(query)
-    print(f"\nSorgu: {query!r}  ->  terimler: {terms}   ({len(results)} sonuç, skor modu: {args.scoring})")
+    suggestion = SpellingCorrector(engine.indexer).correct(query)
+    if suggestion.changed:
+        print(f"\nBunu mu demek istediniz: {suggestion.corrected!r}?")
+    fields = [p for p in split_fields(query) if p.zone]
+    restricted = f"   bölge kısıtı: {', '.join(f'{ZONE_TR[p.zone]} = {p.text}' for p in fields)}" if fields else ""
+    print(f"\nSorgu: {query!r}  ->  terimler: {terms}{restricted}   ({len(results)} sonuç, skor modu: {args.scoring})")
     if not results:
         print("  Eşleşen ürün bulunamadı.")
         return
@@ -69,6 +89,7 @@ def print_results(engine, query, args, weights):
 
 
 def main(argv=None) -> int:
+    use_utf8()
     args = build_parser().parse_args(argv)
 
     try:
